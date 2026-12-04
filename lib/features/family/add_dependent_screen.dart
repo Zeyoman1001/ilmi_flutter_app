@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/providers.dart';
+import '../../core/state/auth_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/validators.dart';
+import '../../core/widgets/common.dart';
+import '../../core/widgets/form_fields.dart';
+import '../../data/models/auth_models.dart';
+import '../../data/models/family_models.dart';
+import '../../data/models/user_models.dart';
+import '../auth/otp_screen.dart';
+
+final _typesProvider = FutureProvider.autoDispose<List<DisabilityType>>(
+    (ref) => ref.watch(lookupRepositoryProvider).disabilityTypes());
+
+/// UC013 Add dependent: form -> OTP sent to the parent's email -> created.
+/// The parent gains the Parent rule on the first dependent (BR).
+class AddDependentScreen extends ConsumerStatefulWidget {
+  const AddDependentScreen({super.key});
+  @override
+  ConsumerState<AddDependentScreen> createState() => _AddDependentScreenState();
+}
+
+class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
+  final _form = GlobalKey<FormState>();
+  var _req = AddDependentRequest();
+  final _first = TextEditingController();
+  final _last = TextEditingController();
+  final _email = TextEditingController();
+  final _mobile = TextEditingController();
+  bool _loading = false;
+  bool _dirty = false;
+  OtpRequested? _otp; // non-null -> OTP step
+
+  @override
+  void dispose() {
+    for (final c in [_first, _last, _email, _mobile]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) {
+      showMessage(context, 'GSR06', kind: MessageKind.error);
+      return;
+    }
+    _req
+      ..firstName = _first.text
+      ..lastName = _last.text
+      ..email = _email.text
+      ..mobileNationalNumber = _mobile.text;
+    setState(() => _loading = true);
+    try {
+      final otp = await ref.read(familyRepositoryProvider).requestAddDependent(_req);
+      if (mounted) setState(() => _otp = otp);
+    } catch (e) {
+      if (mounted) showError(context, e); // ERR024 duplicate dependent, ERR001 ...
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _verify(String code) async {
+    await ref.read(familyRepositoryProvider).verifyAddDependent(_req, code);
+    await ref.read(authControllerProvider.notifier).refreshProfile(); // Parent rule
+    if (!mounted) return;
+    showMessage(context, 'INF006');
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.check_circle, color: AppColors.success, size: 48),
+        content: Text(ctx.tr('INF006'), textAlign: TextAlign.center),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ctx.tr('family.addAnother'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('common.done'))),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (again ?? false) {
+      for (final c in [_first, _last, _email, _mobile]) {
+        c.clear();
+      }
+      setState(() {
+        _req = AddDependentRequest();
+        _otp = null;
+        _dirty = false;
+      });
+    } else {
+      context.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parentEmail = ref.watch(authControllerProvider).profile?.email ?? '';
+    return PopScope(
+      canPop: !_dirty && _otp == null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (_otp != null) {
+          setState(() => _otp = null);
+          return;
+        }
+        if (await confirm(context, 'CON006') && context.mounted) context.pop();
+      },
+      child: Scaffold(
+        appBar: StepHeader(
+          title: context.tr('family.addTitle'),
+          subtitle: context.tr(_otp == null ? 'family.addSubtitle' : 'otp.title'),
+          step: _otp == null ? 1 : 2,
+          total: 2,
+          onBack: () => Navigator.maybePop(context),
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: _otp != null
+                ? OtpPanel(
+                    email: parentEmail,
+                    initial: _otp,
+                    showTitle: false,
+                    onVerify: _verify,
+                    onResend: () => ref.read(authRepositoryProvider).resendOtp(OtpPurpose.dependentCreation, parentEmail),
+                  )
+                : Form(
+                    key: _form,
+                    onChanged: () => _dirty = true,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      AppTextField(label: context.tr('field.firstName'), controller: _first, required: true, maxLength: 250, validator: Validators.name),
+                      AppTextField(label: context.tr('field.lastName'), controller: _last, required: true, maxLength: 250, validator: Validators.name),
+                      DateField(
+                        label: context.tr('field.dob'),
+                        value: _req.dateOfBirth,
+                        helper: context.tr('family.dobHint'),
+                        onChanged: (d) => setState(() => _req.dateOfBirth = d),
+                        validatorKey: Validators.dependentDob, // ERR011
+                        lastDate: DateTime.now(),
+                      ),
+                      GenderField(value: _req.gender, onChanged: (g) => setState(() => _req.gender = g)),
+                      AppTextField(
+                        label: context.tr('field.email'),
+                        controller: _email,
+                        required: true,
+                        helper: context.tr('family.emailHint'),
+                        keyboardType: TextInputType.emailAddress,
+                        maxLength: 250,
+                        validator: Validators.email,
+                      ),
+                      // GSR013: the dependent may share the parent's mobile.
+                      MobileField(
+                        countryId: _req.mobileCountryId,
+                        onCountryChanged: (id) => setState(() => _req.mobileCountryId = id),
+                        controller: _mobile,
+                        validator: (v) => Validators.mobile(v, _req.mobileCountryId),
+                      ),
+                      FieldLabel(context.tr('profile.accessibilityNeed')),
+                      ref.watch(_typesProvider).when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (_, __) => Text(context.tr('INF005')),
+                            data: (types) => Wrap(spacing: 8, runSpacing: 8, children: [
+                              for (final t in types)
+                                FilterChip(
+                                  label: Text(t.name(context.lang)),
+                                  selected: _req.disabilityTypeIds.contains(t.id),
+                                  onSelected: (sel) => setState(() {
+                                    _dirty = true;
+                                    final ids = [..._req.disabilityTypeIds];
+                                    sel ? ids.add(t.id) : ids.remove(t.id);
+                                    _req.disabilityTypeIds = ids;
+                                  }),
+                                ),
+                            ]),
+                          ),
+                    ]),
+                  ),
+          ),
+        ),
+        bottomNavigationBar: _otp == null
+            ? BottomAction(child: LoadingButton(label: context.tr('family.create'), loading: _loading, onPressed: _submit))
+            : null,
+      ),
+    );
+  }
+}

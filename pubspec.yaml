@@ -1,0 +1,42 @@
+name: ilmi_app
+description: ilmi mobile application (Phase 1) - Flutter client skeleton.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management & routing
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  # Networking & storage
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.3
+
+  # Device features
+  local_auth: ^2.3.0          # Quick Login (UC004) - biometric / device PIN
+  mobile_scanner: ^6.0.2      # Link a family profile by QR (UC014)
+  qr_flutter: ^4.1.0          # Render the user's QR code (UC007)
+  file_picker: ^8.1.4         # Contact us attachments (UC019)
+
+  intl: any
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/avatars/
