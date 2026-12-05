@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Palette taken from the SRS wireframes (ilmi purple brand).
 /// ASM04: wireframes are mockups - replace with the final UX tokens later.

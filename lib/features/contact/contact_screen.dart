@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -156,7 +156,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: DropdownButtonFormField<int>(
-                    value: _t.ticketTypeId,
+                    initialValue: _t.ticketTypeId,
                     hint: Text(context.tr('contact.typeHint')),
                     items: [for (final t in Lookups.ticketTypes) DropdownMenuItem(value: t.id, child: Text(t.name(lang)))],
                     onChanged: (v) => setState(() => _t.ticketTypeId = v),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -335,7 +335,7 @@ class GenderField extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FieldLabel(context.tr('field.gender')),
           DropdownButtonFormField<String?>(
-            value: value,
+            initialValue: value,
             onChanged: onChanged,
             items: [
               DropdownMenuItem(value: null, child: Text(context.tr('common.preferNotToSay'))),
