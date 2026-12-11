@@ -52,6 +52,11 @@ const stringsAr = <String, String>{
   'nav.explore': 'استكشف',
   'nav.family': 'العائلة',
   'nav.account': 'الحساب',
+  'nav.portfolio': 'ملفي',
+  'nav.map': 'الخريطة',
+  'nav.tickets': 'التذاكر',
+  'soon.title': 'قريبًا',
+  'soon.body': 'هذا القسم ضمن مرحلة لاحقة من تطبيق علمي.',
 
   // ---- Onboarding ----
   'onboarding.1.title': 'مرحبًا بك في علمي',
@@ -193,6 +198,12 @@ const stringsAr = <String, String>{
   'home.thisWeek': 'هذا الأسبوع',
   'home.thisMonth': 'هذا الشهر',
   'home.book': 'احجز',
+  'home.helloLine': 'مرحبًا',
+  'home.discoverIlmi': 'اكتشف علمي',
+  'home.seeAll': 'عرض الكل',
+  'home.seeMore': 'المزيد',
+  'home.recommended': 'مقترح لك',
+  'home.new': 'جديد',
 
   // ---- Updates ----
   'updates.title': 'مستجدات علمي',
@@ -251,6 +262,8 @@ const stringsAr = <String, String>{
   'account.logout': 'تسجيل الخروج',
   'account.guestTitle': 'أنت تتصفح كزائر',
   'account.guestBody': 'سجّل الدخول أو أنشئ حسابًا للاستفادة من جميع ميزات تطبيق علمي.',
+  'account.appBar': 'حسابي',
+  'account.updates': 'مستجدات علمي',
   'profile.title': 'ملفي الشخصي',
   'profile.active': 'حساب نشط',
   'profile.pending': 'بانتظار التفعيل',

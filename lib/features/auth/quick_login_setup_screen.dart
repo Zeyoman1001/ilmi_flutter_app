@@ -10,6 +10,7 @@ import '../../core/state/auth_controller.dart';
 import '../../core/state/settings_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
+import 'authflow_widgets.dart';
 
 final _biometricTypesProvider = FutureProvider.autoDispose<List<BiometricType>>(
     (ref) => ref.watch(quickLoginServiceProvider).availableTypes());
@@ -55,73 +56,147 @@ class _QuickLoginSetupScreenState extends ConsumerState<QuickLoginSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final types = ref.watch(_biometricTypesProvider);
+    final onTap = _loading ? null : _enable;
     return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: false),
+      appBar: AuthFlowHeader(title: context.tr('authx.quick.header'), showBack: false, onClose: _loading ? () {} : _done),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(24), children: [
-          Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(20)),
-            child: const Icon(Icons.fingerprint, size: 40, color: AppColors.primary),
-          ),
-          const SizedBox(height: 20),
-          Text(context.tr('quick.setup.title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text(context.tr('quick.setup.subtitle'), style: const TextStyle(color: AppColors.textSecondary)),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          AuthQuestion(title: context.tr('authx.quick.title'), subtitle: context.tr('quick.setup.subtitle')),
+          const _Illustration(),
           const SizedBox(height: 24),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline, size: 16, color: AppColors.textHint),
+            const SizedBox(width: 8),
+            Expanded(child: Text(context.tr('quick.note'), style: const TextStyle(fontSize: 12, color: AppColors.textHint))),
+          ]),
+        ]),
+      ),
+      bottomNavigationBar: AuthBottomBar(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Center(child: AuthTextLink(label: context.tr('authx.quick.skip'), onTap: _loading ? null : _done)),
+          const SizedBox(height: 8),
           types.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => Text(context.tr('quick.unsupported')),
+            loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+            error: (_, __) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(context.tr('quick.unsupported'), textAlign: TextAlign.center),
+            ),
             data: (list) {
               final face = list.contains(BiometricType.face);
               final finger = list.contains(BiometricType.fingerprint) ||
                   list.contains(BiometricType.strong) ||
                   list.contains(BiometricType.weak);
-              return Column(children: [
-                if (face) _Option(Icons.face_retouching_natural, 'quick.faceId', onTap: _loading ? null : _enable),
-                if (finger) _Option(Icons.fingerprint, 'quick.fingerprint', onTap: _loading ? null : _enable),
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (face)
+                  _OptionButton(
+                    icon: const SvgIcon('auth_face_id', size: 24, color: AppColors.navy500),
+                    label: context.tr('authx.quick.setupFace'),
+                    onTap: onTap,
+                  ),
+                if (finger)
+                  _OptionButton(
+                    icon: const Icon(Icons.fingerprint, size: 24, color: AppColors.navy500),
+                    label: context.tr('authx.quick.setupFingerprint'),
+                    onTap: onTap,
+                  ),
                 // Device credential fallback is always offered by the OS prompt.
-                _Option(Icons.pin_outlined, 'quick.passcode', onTap: _loading ? null : _enable),
+                _OptionButton(
+                  icon: const SvgIcon('auth_passcode', size: 24, color: Colors.white),
+                  label: context.tr('authx.quick.usePasscode'),
+                  onTap: onTap,
+                  dark: true,
+                ),
               ]);
             },
           ),
-          const SizedBox(height: 8),
-          Row(children: [
-            const Icon(Icons.info_outline, size: 16, color: AppColors.textHint),
-            const SizedBox(width: 8),
-            Expanded(child: Text(context.tr('quick.note'), style: const TextStyle(fontSize: 12, color: AppColors.textHint))),
-          ]),
-          if (_loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+          if (_loading) const LinearProgressIndicator(minHeight: 2, color: AppColors.navy500, backgroundColor: AppColors.navyTint),
         ]),
-      ),
-      bottomNavigationBar: BottomAction(
-        child: TextButton(onPressed: _loading ? null : _done, child: Text(context.tr('quick.skip'))),
       ),
     );
   }
 }
 
-class _Option extends StatelessWidget {
-  const _Option(this.icon, this.labelKey, {required this.onTap});
-  final IconData icon;
-  final String labelKey;
-  final VoidCallback? onTap;
+/// Simplified Figma "approved" illustration: face-ID mark on a tinted disc
+/// with the lavender/seablue accents.
+class _Illustration extends StatelessWidget {
+  const _Illustration();
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          leading: CircleAvatar(
-            backgroundColor: AppColors.primaryLight,
-            child: Icon(icon, color: AppColors.primary),
+  Widget build(BuildContext context) => SizedBox(
+        height: 200,
+        child: Stack(alignment: Alignment.center, children: [
+          Container(
+            width: 161,
+            height: 161,
+            decoration: const BoxDecoration(color: AppColors.seablue100, shape: BoxShape.circle),
           ),
-          title: Text(context.tr(labelKey), style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(context.tr('$labelKey.desc')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
-        ),
+          Container(
+            width: 96,
+            height: 96,
+            decoration: const BoxDecoration(color: AppColors.navy500, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: const SvgIcon('auth_face_id', size: 48, color: Colors.white),
+          ),
+          PositionedDirectional(
+            top: 12,
+            end: 92,
+            child: Transform.rotate(
+              angle: 0.1,
+              child: Container(
+                width: 44,
+                height: 50,
+                decoration: BoxDecoration(color: AppColors.lime400, borderRadius: BorderRadius.circular(AppRadius.xs)),
+                alignment: Alignment.center,
+                child: const SvgIcon('auth_face_id', size: 22, color: AppColors.navy500),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            top: 24,
+            start: 70,
+            child: Transform.rotate(
+              angle: -0.5,
+              child: Container(
+                width: 10,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.lavender400, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+          ),
+        ]),
       );
+}
+
+/// Figma quick-login CTA: tinted ("SET UP FACE ID") or dark ("CREATE A PASSCODE").
+class _OptionButton extends StatelessWidget {
+  const _OptionButton({required this.icon, required this.label, required this.onTap, this.dark = false});
+  final Widget icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : AppColors.navy500;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          backgroundColor: dark ? AppColors.navy700 : AppColors.navy500.withValues(alpha: 0.1),
+          foregroundColor: fg,
+          minimumSize: const Size.fromHeight(56),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          icon,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label.toUpperCase(),
+                overflow: TextOverflow.ellipsis, style: AppFonts.heading(14, color: fg, height: 20 / 14)),
+          ),
+        ]),
+      ),
+    );
+  }
 }

@@ -8,8 +8,8 @@ import '../../core/providers.dart';
 import '../../core/router/app_router.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/form_fields.dart';
 import '../../data/models/auth_models.dart';
+import 'authflow_widgets.dart';
 import 'otp_screen.dart';
 
 /// UC005 Forgot password: email -> code -> new password.
@@ -78,6 +78,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     }
   }
 
+  /// Top-bar X: leave the reset flow.
+  void _exit() => context.canPop() ? context.pop() : context.go(Routes.login);
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -86,34 +89,33 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: StepHeader(
-          title: context.tr('forgot.title'),
-          subtitle: _step == 0 ? context.tr('forgot.subtitle') : null,
+        appBar: AuthFlowHeader(
+          title: context.tr('authx.resetPassword'),
           step: _step + 1,
           total: 3,
           onBack: _back,
+          onClose: _exit,
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: switch (_step) {
               0 => Form(
                   key: _emailForm,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    AppTextField(
+                    AuthQuestion(title: context.tr('authx.forgot.heading'), subtitle: context.tr('forgot.subtitle')),
+                    AuthTextField(
                       label: context.tr('field.email'),
                       controller: _email,
                       required: true,
-                      prefixIcon: Icons.alternate_email,
                       keyboardType: TextInputType.emailAddress,
                       validator: Validators.email,
                     ),
-                    const SizedBox(height: 8),
-                    LoadingButton(label: context.tr('forgot.send'), loading: _loading, onPressed: _send),
                   ]),
                 ),
               1 => OtpPanel(
                   email: _email.text.trim(),
+                  titleKey: 'authx.otp.heading',
                   onVerify: (code) async => setState(() {
                     _code = code;
                     _step = 2;
@@ -123,24 +125,29 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               _ => Form(
                   key: _passForm,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    PasswordField(
+                    AuthQuestion(title: context.tr('authx.forgot.newHeading'), subtitle: context.tr('password.policy')),
+                    AuthPasswordField(
                       label: context.tr('forgot.newPassword'),
                       controller: _password,
-                      helper: context.tr('password.policy'),
                       validator: Validators.password,
                     ),
-                    PasswordField(
+                    AuthPasswordField(
                       label: context.tr('forgot.confirmPassword'),
                       controller: _confirm,
                       validator: (v) => v != _password.text ? 'validation.passwordMismatch' : null,
                     ),
-                    const SizedBox(height: 8),
-                    LoadingButton(label: context.tr('forgot.reset'), loading: _loading, onPressed: _reset),
                   ]),
                 ),
             },
           ),
         ),
+        bottomNavigationBar: _step == 1
+            ? null
+            : AuthBottomBar(
+                child: _step == 0
+                    ? LoadingButton(label: context.tr('forgot.send').toUpperCase(), loading: _loading, onPressed: _send)
+                    : LoadingButton(label: context.tr('forgot.reset').toUpperCase(), loading: _loading, onPressed: _reset),
+              ),
       ),
     );
   }

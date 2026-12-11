@@ -1,0 +1,41 @@
+// Extra strings for the Figma redesign of the "entry" screens.
+// Keys here override nothing: prefer new, prefixed keys. Keep EN and AR in sync.
+const entryEn = <String, String>{
+  'entry.onboarding.1.title': 'Discover ilmi',
+  'entry.onboarding.1.body': 'Explore stories and trails at ilmi Center.',
+  'entry.onboarding.2.title': 'Made for family and friends',
+  'entry.onboarding.2.body': 'Learn, explore and have fun together.',
+  'entry.onboarding.3.title': 'Step into curiosity, joy and wonder',
+  'entry.onboarding.3.body': '',
+  'entry.onboarding.guest': 'Continue as a guest',
+  'entry.onboarding.createAccount': 'Create account',
+  'entry.haveAccount': 'Have an account?',
+  'entry.logIn': 'Log in',
+  'entry.language': 'Language',
+  'entry.login.forgot': 'Forgot password',
+  'entry.login.orContinue': 'or continue with',
+  'entry.login.noAccount': "Don't have an account?",
+  'entry.login.registerNow': 'Register now',
+  'entry.back': 'Back',
+  'entry.loading': 'Loading',
+};
+
+const entryAr = <String, String>{
+  'entry.onboarding.1.title': 'اكتشف علمي',
+  'entry.onboarding.1.body': 'استكشف القصص والمسارات في مركز علمي.',
+  'entry.onboarding.2.title': 'مصمم للعائلة والأصدقاء',
+  'entry.onboarding.2.body': 'تعلّموا واستكشفوا واستمتعوا معًا.',
+  'entry.onboarding.3.title': 'انطلق نحو الفضول والمرح والدهشة',
+  'entry.onboarding.3.body': '',
+  'entry.onboarding.guest': 'المتابعة كزائر',
+  'entry.onboarding.createAccount': 'إنشاء حساب',
+  'entry.haveAccount': 'لديك حساب؟',
+  'entry.logIn': 'تسجيل الدخول',
+  'entry.language': 'اللغة',
+  'entry.login.forgot': 'نسيت كلمة المرور',
+  'entry.login.orContinue': 'أو تابع باستخدام',
+  'entry.login.noAccount': 'ليس لديك حساب؟',
+  'entry.login.registerNow': 'سجّل الآن',
+  'entry.back': 'رجوع',
+  'entry.loading': 'جارٍ التحميل',
+};

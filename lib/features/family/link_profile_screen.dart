@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
+import 'family_widgets.dart';
 
 /// UC014 Link a dependent via QR scan or manual code (10 chars, [0-9A-Z]).
 class LinkProfileScreen extends ConsumerStatefulWidget {
@@ -56,27 +57,52 @@ class _LinkProfileScreenState extends ConsumerState<LinkProfileScreen> {
   Widget build(BuildContext context) => DefaultTabController(
         length: 2,
         child: Scaffold(
-          appBar: AppBar(
-            title: Text(context.tr('family.linkTitle')),
-            bottom: TabBar(tabs: [
-              Tab(icon: const Icon(Icons.qr_code_scanner), text: context.tr('family.scanQr')),
-              Tab(icon: const Icon(Icons.keyboard), text: context.tr('family.enterCode')),
-            ]),
-          ),
+          backgroundColor: Colors.white,
+          appBar: FamilyTopBar(title: context.tr('familyx.addChild'), color: Colors.white),
           body: Stack(children: [
-            TabBarView(children: [_scanTab(), _codeTab()]),
-            if (_loading) const ColoredBox(color: Colors.black26, child: Center(child: CircularProgressIndicator())),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: FamilyHeading(title: context.tr('family.linkTitle'), subtitle: context.tr('family.linkSubtitle')),
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: FamilyStyle.secondaryAction, borderRadius: BorderRadius.circular(AppRadius.m)),
+                  child: TabBar(
+                    dividerHeight: 0,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.s),
+                      boxShadow: const [BoxShadow(color: Color(0x0D033964), offset: Offset(0, 10), blurRadius: 10)],
+                    ),
+                    labelColor: AppColors.navy500,
+                    unselectedLabelColor: AppColors.navy500,
+                    labelStyle: AppFonts.heading(14),
+                    unselectedLabelStyle: AppFonts.heading(14),
+                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                    tabs: [
+                      Tab(height: 56, text: context.tr('family.scanQr')),
+                      Tab(height: 56, text: context.tr('family.enterCode')),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(child: TabBarView(children: [_scanTab(), _codeTab()])),
+            ]),
+            if (_loading) const ColoredBox(color: FamilyStyle.barrier, child: Center(child: CircularProgressIndicator())),
           ]),
         ),
       );
 
-  Widget _scanTab() => ListView(padding: const EdgeInsets.all(24), children: [
-        Text(context.tr('family.linkSubtitle'), style: const TextStyle(color: AppColors.textSecondary)),
-        const SizedBox(height: 16),
+  Widget _scanTab() => ListView(padding: const EdgeInsets.all(16), children: [
         AspectRatio(
           aspectRatio: 1,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.m),
             child: _scanning
                 ? MobileScanner(
                     onDetect: (capture) {
@@ -88,23 +114,24 @@ class _LinkProfileScreenState extends ConsumerState<LinkProfileScreen> {
                     },
                   )
                 : Container(
-                    color: AppColors.dark,
+                    color: AppColors.navy700,
                     child: const Icon(Icons.qr_code_2, size: 120, color: Colors.white24),
                   ),
           ),
         ),
         const SizedBox(height: 16),
-        Text(context.tr('family.scanHint'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          icon: Icon(_scanning ? Icons.stop : Icons.camera_alt_outlined),
-          label: Text(_scanning ? context.tr('common.cancel') : context.tr('family.startScanning')),
+        Text(context.tr('family.scanHint'), textAlign: TextAlign.center, style: FamilyStyle.body16),
+        const SizedBox(height: 24),
+        FamilyButton(
+          label: _scanning ? context.tr('common.cancel') : context.tr('family.startScanning'),
+          outlined: _scanning,
+          leading: Icon(_scanning ? Icons.stop : Icons.camera_alt_outlined, size: 20, color: AppColors.navy500),
           onPressed: () => setState(() => _scanning = !_scanning),
         ),
       ]);
 
   Widget _codeTab() => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _form,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -121,7 +148,7 @@ class _LinkProfileScreenState extends ConsumerState<LinkProfileScreen> {
               validator: Validators.qrCode,
             ),
             const SizedBox(height: 8),
-            LoadingButton(
+            FamilyButton(
               label: context.tr('family.linkBtn'),
               loading: _loading,
               onPressed: () {

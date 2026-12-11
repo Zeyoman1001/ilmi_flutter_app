@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../config/app_config.dart';
 import '../l10n/app_localizations.dart';
@@ -8,22 +9,45 @@ import '../network/api_exception.dart';
 import '../theme/app_colors.dart';
 import '../utils/lookups.dart';
 
-/// ilmi brand mark (placeholder until the official asset is added to assets/images).
-class IlmiLogo extends StatelessWidget {
-  const IlmiLogo({super.key, this.size = 56});
+/// Figma asset folder (exported from the "UI ilmi app (EXT)" file).
+const figmaAsset = 'assets/images/figma';
+
+/// Single-colour SVG icon from [figmaAsset] (Figma icons are white strokes or
+/// fills; the colour filter keeps their alpha, so duotone icons stay duotone).
+class SvgIcon extends StatelessWidget {
+  const SvgIcon(this.name, {super.key, this.size = 20, this.color = Colors.white});
+  final String name;
   final double size;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SvgPicture.asset(
+        '$figmaAsset/$name.svg',
         width: size,
         height: size,
-        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(size * 0.25)),
-        alignment: Alignment.center,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('علمي', style: TextStyle(color: Colors.white, fontSize: size * 0.26, fontWeight: FontWeight.w700, height: 1)),
-          Text('ILMI', style: TextStyle(color: Colors.white, fontSize: size * 0.2, letterSpacing: 2, fontWeight: FontWeight.w800, height: 1.1)),
-        ]),
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
       );
+}
+
+/// ilmi brand mark: the Figma "logo sygnet" on a navy badge, or bare
+/// (white) when [onDark] is true, as in the home header.
+class IlmiLogo extends StatelessWidget {
+  const IlmiLogo({super.key, this.size = 56, this.onDark = false});
+  final double size;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = SvgPicture.asset('$figmaAsset/logo.svg', width: onDark ? size * 56 / 38 : size * 0.62);
+    if (onDark) return SizedBox(height: size, child: mark);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: AppColors.navy500, borderRadius: BorderRadius.circular(size * 0.25)),
+      alignment: Alignment.center,
+      child: mark,
+    );
+  }
 }
 
 /// Primary button with a loading state.
@@ -38,7 +62,7 @@ class LoadingButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton(
         onPressed: loading ? null : onPressed,
         child: loading
-            ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+            ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.navy700))
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
                 Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
@@ -275,6 +299,8 @@ class NetImage extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty
           ? placeholder
+          : url.startsWith('assets/')
+          ? Image.asset(url, height: height, width: width, fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder)
           : Image.network(url, height: height, width: width, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => placeholder,
               loadingBuilder: (_, child, p) => p == null ? child : placeholder),
@@ -292,7 +318,7 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.s)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 12, color: textColor), const SizedBox(width: 4)],
           Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textColor)),

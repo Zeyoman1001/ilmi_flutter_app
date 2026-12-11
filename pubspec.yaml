@@ -32,6 +32,7 @@ dependencies:
 
   cupertino_ui: ^1.1.7
   material_ui: ^1.12.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -43,3 +44,15 @@ flutter:
   assets:
     - assets/images/
     - assets/avatars/
+    - assets/images/figma/
+  # Free stand-in for the design's Loew Next Arabic (see AppFonts).
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+          weight: 800

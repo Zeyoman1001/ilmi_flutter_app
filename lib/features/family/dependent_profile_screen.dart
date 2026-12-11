@@ -1,58 +1,55 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/providers.dart';
-import '../../core/state/auth_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/family_models.dart';
 import '../../data/models/user_models.dart';
 import 'family_screen.dart';
+import 'family_widgets.dart';
 
 /// UC017 dependent profile + UC016 unlink dependent.
+/// Styled after the Figma family frames (top bar, round avatar, bordered
+/// cards, unlink confirmation sheet 9217:63182).
 class DependentProfileScreen extends ConsumerWidget {
   const DependentProfileScreen({super.key, required this.id});
   final String id;
 
   Future<void> _unlink(BuildContext context, WidgetRef ref, Dependent d) async {
-    if (!await confirm(context, 'CON005',
-        title: context.tr('family.unlinkTitle', {'name': d.firstName}), destructive: true, icon: Icons.link_off)) {
-      return;
-    }
-    try {
-      await ref.read(familyRepositoryProvider).unlink(d.userId);
-      await ref.read(authControllerProvider.notifier).refreshProfile(); // may drop Parent rule
-      ref.invalidate(dependentsProvider);
-      if (context.mounted) context.pop();
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
+    if (!await unlinkDependent(context, ref, d)) return;
+    ref.invalidate(dependentsProvider);
+    if (context.mounted) context.pop();
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = context.lang;
+    final value = ref.watch(dependentsProvider);
+    final dependent = value.valueOrNull?.where((x) => x.userId == id).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('family.profile'))),
+      backgroundColor: FamilyStyle.background,
+      appBar: FamilyTopBar(title: context.tr('family.profile')),
       body: AsyncView<List<Dependent>>(
-        value: ref.watch(dependentsProvider),
+        value: value,
         onRetry: () => ref.invalidate(dependentsProvider),
         data: (list) {
           final d = list.where((x) => x.userId == id).firstOrNull;
           if (d == null) return EmptyState(message: context.tr('ERR015'));
           final active = d.accountStatus == AccountStatus.active;
           final types = {for (final t in ref.watch(_typesProvider).valueOrNull ?? const <DisabilityType>[]) t.id: t};
-          return ListView(padding: const EdgeInsets.all(20), children: [
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             Center(
               child: Column(children: [
-                AvatarView(avatarId: d.avatarId, size: 88),
-                const SizedBox(height: 10),
-                Text(d.fullName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
+                FamilyAvatar(avatarId: d.avatarId, size: 88),
+                const SizedBox(height: 12),
+                Text(d.fullName, textAlign: TextAlign.center, style: AppFonts.heading(20, color: AppColors.navy500, height: 1.2)),
+                const SizedBox(height: 8),
                 Tag(
                   context.tr(active ? 'family.linkedActive' : 'family.pending'),
                   color: active ? AppColors.successLight : AppColors.warningLight,
@@ -60,9 +57,8 @@ class DependentProfileScreen extends ConsumerWidget {
                 ),
               ]),
             ),
-            const SizedBox(height: 20),
-            SectionCard(
-              icon: Icons.badge_outlined,
+            const SizedBox(height: 24),
+            _Card(
               title: context.tr('family.info'),
               child: Column(children: [
                 InfoRow(label: context.tr('field.email'), value: d.email),
@@ -81,33 +77,60 @@ class DependentProfileScreen extends ConsumerWidget {
               ]),
             ),
             const SizedBox(height: 16),
-            SectionCard(
-              icon: Icons.qr_code_2,
+            _Card(
               title: context.tr('family.qr'),
-              child: Column(children: [
-                QrImageView(data: d.qrCode, size: 160),
-                SelectableText(d.qrCode, style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 3)),
-              ]),
+              child: Center(
+                child: Column(children: [
+                  QrImageView(data: d.qrCode, size: 160, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.navy700),
+                      dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.navy700)),
+                  const SizedBox(height: 8),
+                  SelectableText(d.qrCode, style: AppFonts.heading(16, color: AppColors.navy500).copyWith(letterSpacing: 3)),
+                ]),
+              ),
             ),
             const SizedBox(height: 16),
-            SectionCard(
-              icon: Icons.emoji_events_outlined,
+            _Card(
               title: context.tr('family.achievements'),
               // TODO: achievements & progress (out of Phase 1 backend scope).
-              child: Text(context.tr('common.comingSoon'), style: const TextStyle(color: AppColors.textSecondary)),
-            ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.danger)),
-              icon: const Icon(Icons.link_off),
-              label: Text(context.tr('family.unlinkBtn')),
-              onPressed: () => _unlink(context, ref, d),
+              child: Text(context.tr('common.comingSoon'), style: FamilyStyle.body16.copyWith(fontSize: 14)),
             ),
           ]);
         },
       ),
+      bottomNavigationBar: dependent == null
+          ? null
+          : FamilyBottomBar(color: FamilyStyle.background, children: [
+              FamilyButton(
+                label: context.tr('family.unlinkBtn'),
+                outlined: true,
+                leading: SvgPicture.asset('$figmaAsset/family_unlink.svg', width: 20, height: 20),
+                onPressed: () => _unlink(context, ref, dependent),
+              ),
+            ]),
     );
   }
+}
+
+/// White bordered card (Figma listItem surface) with a 16px bold title.
+class _Card extends StatelessWidget {
+  const _Card({required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(AppRadius.s),
+          border: Border.all(color: FamilyStyle.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: FamilyStyle.title16),
+          const SizedBox(height: 8),
+          child,
+        ]),
+      );
 }
 
 final _typesProvider = FutureProvider.autoDispose<List<DisabilityType>>(

@@ -170,45 +170,48 @@ class MockBackend {
   static String img(String seed) => 'https://picsum.photos/seed/ilmi-$seed/800/500';
 
   late final List<EventItem> events = [
-    EventItem(
-      id: 'e1',
-      title: const LText('Robotics Lab: Build your first bot', 'مختبر الروبوتات: ابنِ روبوتك الأول'),
-      category: const LText('Workshop', 'ورشة'),
-      imageUrl: img('robot'),
-      startsAt: DateTime.now().add(const Duration(hours: 3)),
-      price: const LText('SAR 50', '50 ريال'),
-      isNew: true,
-      sessions: 3,
-    ),
-    EventItem(
-      id: 'e2',
-      title: const LText('Night Sky Planetarium Show', 'عرض القبة السماوية الليلي'),
-      category: const LText('Show', 'عرض'),
-      imageUrl: img('sky'),
-      startsAt: DateTime.now().add(const Duration(days: 2)),
-      price: const LText('Free', 'مجاني'),
-      sessions: 2,
-    ),
-    EventItem(
-      id: 'e3',
-      title: const LText('Young Inventors Fair', 'معرض المخترعين الصغار'),
-      category: const LText('Event', 'فعالية'),
-      imageUrl: img('fair'),
-      startsAt: DateTime.now().add(const Duration(days: 12)),
-      price: const LText('SAR 25', '25 ريال'),
-      isNew: true,
-      sessions: 5,
-    ),
+    _event('e1', 'The science of wonder', 'علم الدهشة', 'Workshops', 'ورش عمل', 'design_event_dino', 2, 6, '180 SAR',
+        '180 ريال', isNew: true),
+    _event('e2', 'Secrets of the sea', 'أسرار البحر', 'ilmi Clusters', 'مجموعات علمي', 'design_event_diver', 5, 7, '120 SAR',
+        '120 ريال', isNew: true),
+    _event('e3', 'Journey to the stars', 'رحلة إلى النجوم', 'Programs', 'برامج', 'design_event_astronaut', 50, 2,
+        '80 SAR/session', '80 ريال/جلسة', sessions: 4),
+    _event('e4', 'Bugs up close', 'الحشرات عن قرب', 'Learning', 'تعلّم', 'design_event_beetle', 12 * 24, 3, '140 SAR',
+        '140 ريال'),
   ];
+
+  EventItem _event(String id, String en, String ar, String catEn, String catAr, String image, int inHours,
+      int lengthHours, String priceEn, String priceAr, {bool isNew = false, int? sessions}) {
+    // Snap to a clean daytime slot (10:00–13:00) so demo times look realistic.
+    final day = DateTime.now().add(Duration(hours: inHours));
+    final start = DateTime(day.year, day.month, day.day, 10 + inHours % 4);
+    return EventItem(
+      id: id,
+      title: LText(en, ar),
+      category: LText(catEn, catAr),
+      imageUrl: 'assets/images/figma/$image.png',
+      startsAt: start,
+      endsAt: start.add(Duration(hours: lengthHours)),
+      price: LText(priceEn, priceAr),
+      isNew: isNew,
+      sessions: sessions,
+      location: const LText('Our World Wing, Life on Earth Gallery', 'جناح عالمنا، معرض الحياة على الأرض'),
+      description: const LText(
+        'An interactive science experience exploring curiosity, discovery, and real-world experiments.',
+        'تجربة علمية تفاعلية لاستكشاف الفضول والاكتشاف والتجارب الواقعية.',
+      ),
+      tags: const [LText('Science', 'العلوم'), LText('Engineering', 'الهندسة'), LText('Reading', 'القراءة')],
+    );
+  }
 
   late final HomeContent home = HomeContent(
     workingStatus: const LText('Open until 9 PM', 'مفتوح حتى 9 مساءً'),
     promoCards: [
-      PromoCard(
-        label: const LText('Create an account', 'أنشئ حسابًا'),
-        title: const LText('Unlock all ilmi app features', 'استمتع بجميع ميزات تطبيق علمي'),
-        imageUrl: img('promo1'),
-        cta: const CallToAction(LText('Register', 'سجّل الآن'), '/register'),
+      const PromoCard(
+        label: LText('New workshop', 'ورشة جديدة'),
+        title: LText('Discover, create & learn', 'اكتشف وابتكر وتعلّم'),
+        imageUrl: 'assets/images/figma/design_promo_kid.png',
+        cta: CallToAction(LText('See more', 'المزيد'), '/whats-on'),
       ),
       PromoCard(
         label: const LText('Explore', 'استكشف'),
@@ -220,18 +223,18 @@ class MockBackend {
     whatsOn: events,
     trending: events.reversed.toList(),
     discover: [
-      DiscoverCard(
-        label: const LText('FAQ', 'الأسئلة الشائعة'),
-        title: const LText('All the answers', 'كل الإجابات'),
-        imageUrl: img('faq'),
-        color: 0xFFEDE4F5,
+      const DiscoverCard(
+        label: LText('FAQ', 'الأسئلة الشائعة'),
+        title: LText('All the answers', 'كل الإجابات'),
+        imageUrl: 'assets/images/figma/faq_girl.png',
+        color: 0xFF9D6AB9, // Figma lavender400
         link: '/contact',
       ),
-      DiscoverCard(
-        label: const LText('About ilmi Center', 'عن مركز علمي'),
-        title: const LText('Discover ilmi Center', 'اكتشف مركز علمي'),
-        imageUrl: img('about'),
-        color: 0xFFE3F1EC,
+      const DiscoverCard(
+        label: LText('About ilmi Center', 'عن مركز علمي'),
+        title: LText('Discover ilmi Center', 'اكتشف مركز علمي'),
+        imageUrl: 'assets/images/figma/about_photo.jpg',
+        color: 0xFFC2D500, // Figma lime400
         link: '/explore',
       ),
     ],

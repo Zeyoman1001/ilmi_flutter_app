@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ilmi logo sygnet (Figma "UI ilmi app (EXT)"), white, centred in the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="29.00" android:translateY="37.04" android:scaleX="0.8929" android:scaleY="0.8929">
+        <path android:fillColor="#FFFFFF" android:pathData="M18.1169 26.269H15.5496V37.9769H18.1169V26.269Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M23.1698 26.269H20.6025V35.6053C20.6025 36.8861 21.7225 37.9508 23.1192 37.977H25.6864V35.6053H23.1698V26.269Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M44.6717 26.269H42.1045V37.977H44.6717V26.269Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M10.5418 26.269H7.97461V28.6408H10.5418V26.269Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M14.328 26.269H11.7607V28.6408H14.328V26.269Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M37.0476 26.269H29.4505C28.0538 26.2919 26.9338 27.3336 26.9338 28.6407V37.9769H29.5011V28.6407H31.9907V37.9769H34.5579V28.6407H37.0476V37.9769H39.6148V26.269H37.0476Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M39.6119 21.601V14.6595H42.1015V19.3276H44.6687V12.2878H39.5613C38.1646 12.3107 37.0716 13.3753 37.0716 14.6595V21.6272H34.582V0H32.0148V21.5781H29.5251V14.6366C29.5251 13.4278 28.5299 12.4122 27.2581 12.2648V12.2419H14.3309C12.9107 12.2419 11.7637 13.3066 11.7637 14.6136V19.2817H16.8475V21.5552H0.924632V23.9269H19.3844V23.37H19.408V19.2588C19.408 17.9517 18.261 16.8871 16.8442 16.8871H14.3275V14.5907H21.874V21.5584C21.874 22.8655 23.021 23.9302 24.4413 23.9302H55.1805V21.5584H39.6119V21.6076V21.601ZM26.9343 21.601H24.4446V14.6595H26.9343V21.601Z" />
+    </group>
+</vector>

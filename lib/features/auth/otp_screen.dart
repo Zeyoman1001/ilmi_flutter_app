@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/auth_models.dart';
+import 'authflow_widgets.dart';
 
 /// Arguments for the standalone OTP screen.
 class OtpArgs {
@@ -34,10 +35,10 @@ class OtpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
+        appBar: const AuthFlowHeader(),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: OtpPanel(
               email: args.email,
               titleKey: args.titleKey,
@@ -140,25 +141,21 @@ class _OtpPanelState extends State<OtpPanel> {
   @override
   Widget build(BuildContext context) {
     final canResend = _secondsLeft == 0 && _resendsLeft > 0;
+    const secondary = TextStyle(fontSize: 16, height: 1.5, color: AppColors.textSecondary);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.showTitle) ...[
-        Container(
-          alignment: Alignment.center,
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
-            child: const Icon(Icons.mark_email_read_outlined, size: 40, color: AppColors.primary),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(context.tr(widget.titleKey), textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
+        Text(context.tr(widget.titleKey),
+            textAlign: TextAlign.center,
+            style: AppFonts.heading(24, color: AppColors.navy500, height: 1.1).copyWith(letterSpacing: -0.5)),
+        const SizedBox(height: 12),
       ],
-      Text(context.tr('otp.subtitle', {'email': widget.email}), textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary)),
-      const SizedBox(height: 28),
-      OtpInput(
+      Text(context.tr('authx.otp.sentTo'), textAlign: TextAlign.center, style: secondary),
+      Text(widget.email,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: secondary.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 24),
+      AuthOtpBoxes(
         hasError: _error,
         onChanged: (c) => _code = c,
         onCompleted: (c) {
@@ -166,19 +163,20 @@ class _OtpPanelState extends State<OtpPanel> {
           _verify();
         },
       ),
-      const SizedBox(height: 20),
-      Center(
-        child: TextButton(
-          onPressed: canResend ? _resend : null,
-          child: Text(_secondsLeft > 0
-              ? context.tr('otp.resendIn', {'s': '$_secondsLeft'})
-              : context.tr('otp.resend')),
-        ),
-      ),
-      Text(context.tr('otp.resendsLeft', {'n': '$_resendsLeft'}), textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
       const SizedBox(height: 24),
-      LoadingButton(label: context.tr('otp.verify'), loading: _loading, onPressed: _verify),
+      LoadingButton(label: context.tr('otp.verify').toUpperCase(), loading: _loading, onPressed: _verify),
+      const SizedBox(height: 4),
+      Row(children: [
+        Expanded(
+          child: Text(
+            _secondsLeft > 0 ? context.tr('authx.otp.resendAvailable', {'s': '$_secondsLeft'}) : '',
+            style: const TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.textSecondary),
+          ),
+        ),
+        AuthTextLink(label: context.tr('otp.resend'), onTap: canResend ? _resend : null),
+      ]),
+      Text(context.tr('otp.resendsLeft', {'n': '$_resendsLeft'}),
+          style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
     ]);
   }
 }

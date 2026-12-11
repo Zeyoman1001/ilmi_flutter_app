@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/providers.dart';
+import '../../core/router/app_router.dart';
 import '../../core/state/auth_controller.dart';
 import '../../core/state/settings_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/user_models.dart';
+import '../account/account_widgets.dart';
+import 'accessibility_settings_screen.dart';
 
 /// Signed-in users' server-side settings (GET/PUT /api/me/settings).
 final userSettingsProvider = FutureProvider.autoDispose<UserSettings?>((ref) async {
@@ -16,7 +20,8 @@ final userSettingsProvider = FutureProvider.autoDispose<UserSettings?>((ref) asy
   return ref.read(profileRepositoryProvider).getSettings();
 });
 
-/// UC001 Change application settings - language + accessibility.
+/// UC001 Change application settings (Figma "Settings") - language,
+/// email notifications, change password and accessibility (sub-screen).
 /// Available to guests too ("Available before you sign in").
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -42,107 +47,123 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(settingsControllerProvider).languageCode;
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => _SheetBody(
+        title: ctx.tr('acct.set.chooseLanguage'),
+        children: [
+          for (final (c, key) in const [('ar', 'settings.arabic'), ('en', 'settings.english')])
+            _RadioCard(label: ctx.tr(key), selected: current == c, onTap: () => Navigator.pop(ctx, c)),
+        ],
+      ),
+    );
+    if (code != null && code != current && context.mounted) await _setLanguage(context, ref, code);
+  }
+
+  void _openNotifications(BuildContext context, WidgetRef ref) => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: AppColors.surface,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) => Consumer(
+          builder: (ctx, ref, _) {
+            final s = ref.watch(userSettingsProvider).valueOrNull;
+            return _SheetBody(
+              title: ctx.tr('settings.emailNotifications'),
+              children: s == null
+                  ? [const Center(child: CircularProgressIndicator())]
+                  : [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(ctx.tr('settings.emailNotifications'), style: const TextStyle(fontSize: 16, color: AppColors.navy700)),
+                        subtitle: Text(ctx.tr('settings.emailNotifications.desc')),
+                        value: s.marketingEmailsOptIn,
+                        onChanged: (v) => _setUserSettings(ctx, ref, s.copyWith(marketingEmailsOptIn: v)),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(ctx.tr('settings.newsletter'), style: const TextStyle(fontSize: 16, color: AppColors.navy700)),
+                        value: s.newsletterOptIn,
+                        onChanged: (v) => _setUserSettings(ctx, ref, s.copyWith(newsletterOptIn: v)),
+                      ),
+                    ],
+            );
+          },
+        ),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
     final userSettings = ref.watch(userSettingsProvider).valueOrNull;
-    final isGuest = ref.watch(authControllerProvider).isGuest;
+    final auth = ref.watch(authControllerProvider);
+    final isGuest = auth.isGuest;
+    final canChangePassword = !isGuest && auth.profile != null && !auth.profile!.isExternalAccount;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.tr('settings.title').toUpperCase(),
-              style: const TextStyle(color: AppColors.primaryDark, fontSize: 15, fontWeight: FontWeight.w800)),
-          if (isGuest)
-            Text(context.tr('settings.subtitle'), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        ]),
-      ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        SectionCard(
-          title: context.tr('settings.language'),
-          icon: Icons.language,
-          child: Column(children: [
-            for (final (code, key) in const [('ar', 'settings.arabic'), ('en', 'settings.english')])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _RadioCard(
-                  label: context.tr(key),
-                  selected: settings.languageCode == code,
-                  onTap: () => _setLanguage(context, ref, code),
-                ),
-              ),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          padding: EdgeInsets.zero,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.accessibility_new, color: AppColors.primary, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(context.tr('settings.accessibility'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 4),
-                    Text(
-                      settings.accessibility == AccessibilityMode.none
-                          ? context.tr('settings.accessibility.none')
-                          : context.tr('settings.accessibility.active', {'mode': context.tr(settings.accessibility.key)}),
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ]),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    ref.read(settingsControllerProvider.notifier).setAccessibility(AccessibilityMode.none);
-                    showMessage(context, 'INF008');
-                  },
-                  icon: const Icon(Icons.restart_alt, size: 18),
-                  label: Text(context.tr('common.reset')),
-                ),
-              ]),
-            ),
-            for (final mode in AccessibilityMode.values.skip(1)) ...[
-              const Divider(),
-              _ModeRow(
-                mode: mode,
-                on: settings.accessibility == mode,
-                onChanged: (on) {
-                  ref.read(settingsControllerProvider.notifier).setAccessibility(on ? mode : AccessibilityMode.none);
-                  showMessage(context, 'INF008');
-                },
-              ),
-            ],
-          ]),
-        ),
-        if (userSettings != null) ...[
-          const SizedBox(height: 16),
-          SectionCard(
-            title: context.tr('settings.emailNotifications'),
-            icon: Icons.mail_outline,
-            child: Column(children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.tr('settings.emailNotifications')),
-                subtitle: Text(context.tr('settings.emailNotifications.desc')),
-                value: userSettings.marketingEmailsOptIn,
-                onChanged: (v) => _setUserSettings(context, ref, userSettings.copyWith(marketingEmailsOptIn: v)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.tr('settings.newsletter')),
-                value: userSettings.newsletterOptIn,
-                onChanged: (v) => _setUserSettings(context, ref, userSettings.copyWith(newsletterOptIn: v)),
-              ),
-            ]),
+      backgroundColor: AppColors.surface,
+      appBar: AcctTopBar(title: context.tr('settings.title').toUpperCase()),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        if (isGuest)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(context.tr('settings.subtitle'),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
           ),
-        ],
+        AcctOutlinedRow(
+          label: context.tr('settings.language'),
+          subtitle: context.tr(settings.languageCode == 'ar' ? 'settings.arabic' : 'settings.english'),
+          onTap: () => _pickLanguage(context, ref),
+        ),
+        if (userSettings != null)
+          AcctOutlinedRow(
+            label: context.tr('account.notifications'),
+            onTap: () => _openNotifications(context, ref),
+          ),
+        if (canChangePassword)
+          AcctOutlinedRow(
+            label: context.tr('changePassword.title'),
+            onTap: () => context.push(Routes.changePassword),
+          ),
+        AcctOutlinedRow(
+          label: context.tr('acct.set.accessibility'),
+          subtitle: settings.accessibility == AccessibilityMode.none
+              ? context.tr('acct.a11y.off')
+              : context.tr(settings.accessibility.key),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccessibilitySettingsScreen())),
+        ),
       ]),
     );
   }
+}
+
+class _SheetBody extends StatelessWidget {
+  const _SheetBody({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: AppColors.navy100, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: AppFonts.heading(18, color: AppColors.navy500)),
+            const SizedBox(height: 16),
+            ...children,
+          ]),
+        ),
+      );
 }
 
 class _RadioCard extends StatelessWidget {
@@ -152,67 +173,26 @@ class _RadioCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primaryLight : AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColors.primaryBorder : AppColors.border),
-          ),
-          child: Row(children: [
-            Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? AppColors.primary : AppColors.textHint),
-          ]),
-        ),
-      );
-}
-
-class _ModeRow extends StatelessWidget {
-  const _ModeRow({required this.mode, required this.on, required this.onChanged});
-  final AccessibilityMode mode;
-  final bool on;
-  final ValueChanged<bool> onChanged;
-
-  @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.tr(mode.key), style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(context.tr('${mode.key}.desc'), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            ]),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: selected ? AppColors.seablue100 : AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            side: BorderSide(color: selected ? AppColors.seablue400 : AppColors.navy100),
           ),
-          _OnOff(value: true, group: on, label: context.tr('common.on'), onTap: () => onChanged(true)),
-          _OnOff(value: false, group: on, label: context.tr('common.off'), onTap: () => onChanged(false)),
-        ]),
-      );
-}
-
-class _OnOff extends StatelessWidget {
-  const _OnOff({required this.value, required this.group, required this.label, required this.onTap});
-  final bool value;
-  final bool group;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(value == group ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 20, color: value == group ? AppColors.primary : AppColors.textHint),
-            const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 13)),
-          ]),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Row(children: [
+                Expanded(child: Text(label, style: const TextStyle(fontSize: 16, color: AppColors.navy700))),
+                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                    color: selected ? AppColors.navy500 : AppColors.iconSecondary),
+              ]),
+            ),
+          ),
         ),
       );
 }

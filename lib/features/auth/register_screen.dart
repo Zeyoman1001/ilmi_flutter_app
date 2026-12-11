@@ -9,10 +9,10 @@ import '../../core/services/social_auth_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/form_fields.dart';
 import '../../data/models/auth_models.dart';
 import '../../data/models/user_models.dart';
 import 'auth_flows.dart';
+import 'authflow_widgets.dart';
 import 'otp_screen.dart';
 
 final _disabilityTypesProvider = FutureProvider.autoDispose<List<DisabilityType>>(
@@ -81,6 +81,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  /// Top-bar X: leave the whole registration flow.
+  void _exit() => context.canPop() ? context.pop() : context.go(Routes.login);
+
   bool _validate() {
     final ok = _forms[_step].currentState?.validate() ?? true;
     if (!ok) showMessage(context, 'GSR06', kind: MessageKind.error);
@@ -139,7 +142,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         icon: const Icon(Icons.mark_email_read_outlined, color: AppColors.primary),
         content: Text(ctx.tr(result.passwordEmailed ? 'register.passwordEmailed' : 'register.passwordNotEmailed'),
             textAlign: TextAlign.center),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('common.signIn')))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('common.signIn').toUpperCase()))],
       ),
     );
     if (mounted) context.go(Routes.login);
@@ -155,24 +158,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: StepHeader(
-          title: context.tr(_isSocial && _step == 0 ? 'register.completeProfile' : '$key.title'),
-          subtitle: context.tr('$key.subtitle'),
+        appBar: AuthFlowHeader(
+          title: context.tr(_isSocial ? 'register.completeProfile' : 'authx.createAccount'),
           step: _step + 1,
           total: _total,
           onBack: _back,
+          onClose: _exit,
         ),
         body: SafeArea(
           child: switch (_step) {
-            0 => _detailsStep(),
-            1 => _aboutStep(),
-            2 => _termsStep(),
+            0 => _detailsStep(key),
+            1 => _aboutStep(key),
+            2 => _termsStep(key),
             _ => SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: OtpPanel(
                   email: _data.email,
                   initial: _otp,
-                  showTitle: false,
+                  titleKey: 'authx.otp.heading',
                   onVerify: _verify,
                   onResend: () => ref.read(authRepositoryProvider).resendOtp(OtpPurpose.registration, _data.email),
                 ),
@@ -180,9 +183,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           },
         ),
         bottomNavigationBar: _step < 3
-            ? BottomAction(
+            ? AuthBottomBar(
                 child: LoadingButton(
-                  label: context.tr(_step == 2 ? 'register.create' : 'common.continue'),
+                  label: context.tr(_step == 2 ? 'register.create' : 'common.continue').toUpperCase(),
                   loading: _loading,
                   onPressed: _step == 2 ? _submit : _next,
                 ),
@@ -192,44 +195,46 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Widget _scroll(int index, List<Widget> children) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+  Widget _scroll(int index, String key, List<Widget> children) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Form(
           key: _forms[index],
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AuthQuestion(title: context.tr('$key.title'), subtitle: context.tr('$key.subtitle')),
+            ...children,
+          ]),
         ),
       );
 
-  Widget _detailsStep() => _scroll(0, [
-        DateField(
+  Widget _detailsStep(String key) => _scroll(0, key, [
+        AuthDateField(
           label: context.tr('field.dob'),
           value: _data.dateOfBirth,
           onChanged: (d) => setState(() => _data.dateOfBirth = d),
           validatorKey: Validators.registrationDob, // BR01: 13+ (ERR004 / ERR017)
           lastDate: DateTime.now(),
         ),
-        MobileField(
+        AuthMobileField(
           countryId: _data.mobileCountryId,
           onCountryChanged: (id) => setState(() => _data.mobileCountryId = id),
           controller: _mobile,
           validator: (v) => Validators.mobile(v, _data.mobileCountryId),
         ),
-        AppTextField(
+        AuthTextField(
           label: context.tr('field.email'),
           controller: _email,
           required: true,
           helper: _isSocial ? null : context.tr('field.emailHelp'),
           readOnly: _isSocial,
           enabled: !_isSocial,
-          prefixIcon: Icons.alternate_email,
           keyboardType: TextInputType.emailAddress,
           maxLength: 250,
           validator: Validators.email,
         ),
       ]);
 
-  Widget _aboutStep() => _scroll(1, [
-        AppTextField(
+  Widget _aboutStep(String key) => _scroll(1, key, [
+        AuthTextField(
           label: context.tr('field.firstName'),
           controller: _first,
           required: true,
@@ -237,34 +242,40 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           validator: Validators.name,
           textInputAction: TextInputAction.next,
         ),
-        AppTextField(
+        AuthTextField(
           label: context.tr('field.lastName'),
           controller: _last,
           required: true,
           maxLength: 250,
           validator: Validators.name,
         ),
-        GenderField(value: _data.gender, onChanged: (g) => setState(() => _data.gender = g)),
+        AuthGenderTiles(value: _data.gender, onChanged: (g) => setState(() => _data.gender = g)),
       ]);
 
-  Widget _termsStep() {
+  Widget _termsStep(String key) {
     final types = ref.watch(_disabilityTypesProvider);
-    return _scroll(2, [
-      SectionCard(
-        icon: Icons.accessibility_new,
-        title: context.tr('settings.accessibility'),
+    const sectionStyle = TextStyle(fontSize: 12, letterSpacing: 1, fontWeight: FontWeight.w800, color: AppColors.textHint);
+    return _scroll(2, key, [
+      Text(context.tr('settings.accessibility').toUpperCase(), style: sectionStyle),
+      const SizedBox(height: 8),
+      AuthPanel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.tr('register.a11y.intro'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          Text(context.tr('register.a11y.intro'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 20 / 14)),
           const SizedBox(height: 8),
-          CheckTile(
+          AuthCheckRow(
             value: _declare,
             onChanged: (v) => setState(() => _declare = v),
             title: context.tr('register.a11y.declare'),
             subtitle: context.tr('register.a11y.declareHint'),
           ),
           if (_declare) ...[
+            const SizedBox(height: 12),
+            Text.rich(TextSpan(
+              text: context.tr('register.a11y.type'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navy500),
+              children: const [TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07)))],
+            )),
             const SizedBox(height: 8),
-            FieldLabel(context.tr('register.a11y.type'), required: true),
             AsyncView<List<DisabilityType>>(
               value: types,
               onRetry: () => ref.invalidate(_disabilityTypesProvider),
@@ -281,7 +292,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
               ]),
             ),
-            CheckTile(
+            const SizedBox(height: 8),
+            AuthCheckRow(
               value: _data.notifySpecialNeeds,
               onChanged: (v) => setState(() => _data.notifySpecialNeeds = v),
               title: context.tr('register.a11y.notify'),
@@ -289,19 +301,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ],
         ]),
       ),
-      const SizedBox(height: 16),
-      Text(context.tr('register.terms.section'),
-          style: const TextStyle(fontSize: 12, letterSpacing: 1, fontWeight: FontWeight.w700, color: AppColors.textHint)),
+      const SizedBox(height: 24),
+      Text(context.tr('register.terms.section'), style: sectionStyle),
       const SizedBox(height: 8),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          onPressed: _showTerms,
-          icon: const Icon(Icons.description_outlined),
-          label: Text(context.tr('register.terms.read')),
-        ),
-      ),
-      CheckTile(
+      AuthCheckRow(
         value: _data.acceptedTerms,
         required: true,
         error: _termsError,
@@ -309,15 +312,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           _data.acceptedTerms = v;
           _termsError = false;
         }),
-        title: context.tr('register.terms.accept'),
+        titleWidget: _termsText(),
       ),
-      CheckTile(
+      AuthCheckRow(
         value: _data.newsletterOptIn,
         onChanged: (v) => setState(() => _data.newsletterOptIn = v),
         title: context.tr('register.newsletter'),
         subtitle: context.tr('register.newsletterHint'),
       ),
     ]);
+  }
+
+  /// "I have read and accept the **Terms & Conditions**": the underlined part
+  /// opens the terms sheet (was a separate "Read the Terms" button).
+  Widget _termsText() {
+    const base = TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.textSecondary);
+    final parts = context.tr('authx.terms.accept').split('{terms}');
+    return Text.rich(TextSpan(style: base, children: [
+      TextSpan(text: parts.first),
+      WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: Semantics(
+          link: true,
+          button: true,
+          child: GestureDetector(
+            onTap: _showTerms,
+            child: Text(context.tr('terms.title'),
+                style: base.copyWith(
+                    fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: AppColors.textSecondary)),
+          ),
+        ),
+      ),
+      if (parts.length > 1) TextSpan(text: parts[1]),
+      const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07))),
+    ]));
   }
 
   void _showTerms() => showModalBottomSheet<void>(
@@ -327,10 +356,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           expand: false,
           initialChildSize: 0.7,
           builder: (_, controller) => ListView(controller: controller, padding: const EdgeInsets.all(24), children: [
-            Text(ctx.tr('terms.title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(ctx.tr('terms.title'), style: AppFonts.heading(24, color: AppColors.navy500, height: 1.1)),
             const SizedBox(height: 12),
             // TODO(cms): load the Terms & Conditions from the CMS.
-            Text(ctx.tr('terms.body')),
+            Text(ctx.tr('terms.body'), style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.textSecondary)),
           ]),
         ),
       );

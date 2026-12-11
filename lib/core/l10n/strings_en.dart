@@ -52,6 +52,11 @@ const stringsEn = <String, String>{
   'nav.explore': 'Explore',
   'nav.family': 'Family',
   'nav.account': 'Account',
+  'nav.portfolio': 'Portfolio',
+  'nav.map': 'Map',
+  'nav.tickets': 'Tickets',
+  'soon.title': 'Coming soon',
+  'soon.body': 'This section is part of a later phase of the ilmi app.',
 
   // ---- Onboarding (UC012) ----
   'onboarding.1.title': 'Welcome to ilmi',
@@ -196,6 +201,12 @@ const stringsEn = <String, String>{
   'home.thisWeek': 'This week',
   'home.thisMonth': 'This month',
   'home.book': 'Book',
+  'home.helloLine': 'Hello',
+  'home.discoverIlmi': 'Discover ilmi',
+  'home.seeAll': 'See all',
+  'home.seeMore': 'See more',
+  'home.recommended': 'Recommended to you',
+  'home.new': 'New',
 
   // ---- Updates (UC010) ----
   'updates.title': 'ilmi Updates',
@@ -255,6 +266,8 @@ const stringsEn = <String, String>{
   'account.logout': 'Log out',
   'account.guestTitle': 'You are browsing as a guest',
   'account.guestBody': 'Sign in or create an account to unlock all ilmi app features.',
+  'account.appBar': 'My account',
+  'account.updates': 'ilmi updates',
   'profile.title': 'My profile',
   'profile.active': 'Active account',
   'profile.pending': 'Pending activation',

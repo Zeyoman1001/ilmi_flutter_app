@@ -44,6 +44,10 @@ class EventItem {
     required this.price,
     this.isNew = false,
     this.sessions,
+    this.endsAt,
+    this.description,
+    this.location,
+    this.tags = const [],
   });
   final String id;
   final LText title;
@@ -53,6 +57,11 @@ class EventItem {
   final LText price;
   final bool isNew;
   final int? sessions;
+  // Event details (Figma "event details" screen); optional until the CMS provides them.
+  final DateTime? endsAt;
+  final LText? description;
+  final LText? location;
+  final List<LText> tags;
 }
 
 class DiscoverCard {

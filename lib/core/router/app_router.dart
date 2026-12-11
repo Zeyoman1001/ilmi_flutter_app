@@ -11,8 +11,12 @@ import '../../features/auth/otp_screen.dart';
 import '../../features/auth/quick_login_setup_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/contact/contact_screen.dart';
+import '../../data/models/content_models.dart';
+import '../../features/events/event_detail_screen.dart';
+import '../../features/events/whats_on_screen.dart';
 import '../../features/explore/exhibition_detail_screen.dart';
 import '../../features/explore/explore_screen.dart';
+import '../../features/explore/galleries_screen.dart';
 import '../../features/family/add_dependent_screen.dart';
 import '../../features/family/dependent_profile_screen.dart';
 import '../../features/family/family_screen.dart';
@@ -21,6 +25,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/shell/coming_soon_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/updates/update_detail_screen.dart';
@@ -41,12 +46,20 @@ class Routes {
   static const settings = '/settings';
   static const contact = '/contact';
 
-  // Tabs
+  // Bottom tabs (Figma: Home, Portfolio, Explore, Map, Tickets)
   static const home = '/home';
-  static const updates = '/updates';
+  static const portfolio = '/portfolio';
   static const explore = '/explore';
+  static const map = '/map';
+  static const tickets = '/tickets';
+
+  // Pushed from the home header / account menu
+  static const updates = '/updates';
   static const family = '/family';
   static const account = '/account';
+  static const whatsOn = '/whats-on';
+  static const galleries = '/galleries';
+  static const event = '/event'; // extra: EventItem
 
   // Full-screen details
   static String update(String id) => '/update/$id';
@@ -126,14 +139,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.profile, builder: (_, __) => const ProfileScreen()),
       GoRoute(path: Routes.notifications, builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: Routes.changePassword, builder: (_, __) => const ChangePasswordScreen()),
+      GoRoute(path: Routes.updates, builder: (_, __) => const UpdatesScreen()),
+      GoRoute(path: Routes.family, builder: (_, __) => const FamilyScreen()),
+      GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen()),
+      GoRoute(path: Routes.whatsOn, builder: (_, __) => const WhatsOnScreen()),
+      GoRoute(path: Routes.galleries, builder: (_, __) => const GalleriesScreen()),
+      GoRoute(path: Routes.event, builder: (_, s) => EventDetailScreen(event: s.extra! as EventItem)),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, __) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.updates, builder: (_, __) => const UpdatesScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.portfolio, builder: (_, __) => const ComingSoonScreen(titleKey: 'nav.portfolio')),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.explore, builder: (_, __) => const ExploreScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.family, builder: (_, __) => const FamilyScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.account, builder: (_, __) => const AccountScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.map, builder: (_, __) => const ComingSoonScreen(titleKey: 'nav.map')),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.tickets, builder: (_, __) => const ComingSoonScreen(titleKey: 'nav.tickets')),
+          ]),
         ],
       ),
     ],
