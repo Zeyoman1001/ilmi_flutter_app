@@ -1,7 +1,7 @@
 /// CMS content models (UC009 Home, UC010 Updates, UC018 Explore).
 ///
-/// PROVISIONAL: the backend Cms module has entities (UpdateType News|Announcement,
-/// exhibition tree Wing|Gallery|Cluster) but no controller yet. All text is
+/// Backend Cms module (api/explore, api/updates, api/events, api/pages) returns
+/// every text as LocalizedTextDto { ar, en } (either may be null). All text is
 /// bilingual (BR12); `l(lang)` picks the right one.
 library;
 
@@ -168,8 +168,8 @@ class Exhibition {
   final LText price;
   final LText audience;
   final LText duration;
-  final DateTime availableFrom;
-  final DateTime availableTo;
+  final DateTime? availableFrom; // null: no start date in the CMS
+  final DateTime? availableTo; // null: open-ended
   final LText wing; // Wings > Galleries > Clusters (ALT001)
   final LText? disclaimer;
   final int? minAge;
@@ -182,4 +182,15 @@ class ExhibitionFilter {
   final String? ageGroup; // all | 6-12 | 13-16 | 17+
   final DateTime? from;
   final DateTime? to;
+}
+
+/// Static page (About, Terms, Privacy, FAQ...) - GET /api/pages/{pageKey}.
+/// [en]/[ar] are the CMS JSON blocks as sent by the backend (rendering TBD).
+class ContentPage {
+  const ContentPage({required this.pageKey, this.en, this.ar, this.fetchedAt});
+  final String pageKey;
+  final Object? en;
+  final Object? ar;
+  final DateTime? fetchedAt;
+  Object? l(String lang) => lang == 'ar' ? (ar ?? en) : (en ?? ar);
 }

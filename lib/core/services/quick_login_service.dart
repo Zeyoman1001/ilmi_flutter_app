@@ -75,8 +75,9 @@ class MockDeviceKeyService implements DeviceKeyService {
 
 /// TODO(quick-login): implement an ECDSA P-256 key in the Android Keystore
 /// (e.g. via a small platform channel, or pointycastle + secure storage) and
-/// confirm the publicKey/signature encoding (DER vs P1363, base64) against the
-/// backend's Infrastructure/ExternalServices/SecurityServices.cs.
+/// match the backend (SecurityServices.cs): publicKey = Base64 SubjectPublicKeyInfo
+/// (SPKI DER); signature = Base64 DER (RFC 3279) ECDSA-SHA256 over the challenge
+/// nonce bytes (Base64-decoded) followed by UTF-8(deviceId).
 class UnimplementedDeviceKeyService implements DeviceKeyService {
   @override
   Future<String> publicKey() => throw const AppException('err.notImplemented');

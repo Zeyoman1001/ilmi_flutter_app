@@ -112,7 +112,6 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final parentEmail = ref.watch(authControllerProvider).profile?.email ?? '';
     return PopScope(
       canPop: !_dirty && _otp == null,
       onPopInvokedWithResult: (didPop, _) async {
@@ -147,11 +146,12 @@ class _AddDependentScreenState extends ConsumerState<AddDependentScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _otp != null
                     ? OtpPanel(
-                        email: parentEmail,
+                        email: _req.email, // the code goes to the dependent's email
                         initial: _otp,
                         showTitle: false,
                         onVerify: _verify,
-                        onResend: () => ref.read(authRepositoryProvider).resendOtp(OtpPurpose.dependentCreation, parentEmail),
+                        // Re-submitting the form re-issues the code (otp/resend does not cover dependents).
+                        onResend: () => ref.read(familyRepositoryProvider).requestAddDependent(_req),
                       )
                     : Form(
                         key: _form,

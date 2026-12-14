@@ -331,8 +331,8 @@ class MockContentRepository implements ContentRepository {
         case '13-16':
           if (min > 16) return false;
       }
-      if (f.from != null && x.availableTo.isBefore(f.from!)) return false;
-      if (f.to != null && x.availableFrom.isAfter(f.to!)) return false;
+      if (f.from != null && x.availableTo != null && x.availableTo!.isBefore(f.from!)) return false;
+      if (f.to != null && x.availableFrom != null && x.availableFrom!.isAfter(f.to!)) return false;
       return true;
     }).toList();
   }
@@ -342,6 +342,12 @@ class MockContentRepository implements ContentRepository {
     await _db.latency(200);
     return _db.exhibitions.firstWhere((x) => x.id == id);
   }
+
+  @override
+  Future<ContentPage> page(String pageKey) async {
+    await _db.latency(200);
+    return ContentPage(pageKey: pageKey, en: const {'text': 'Content coming soon.'}, ar: const {'text': 'المحتوى قريبًا.'});
+  }
 }
 
 class MockNotificationRepository implements NotificationRepository {
@@ -350,6 +356,9 @@ class MockNotificationRepository implements NotificationRepository {
     await _db.latency(300);
     return List.of(_db.notifications)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
+
+  @override
+  Future<int> unreadCount() async => _db.notifications.where((n) => !n.isRead).length;
 
   @override
   Future<void> markRead(String id) async {
@@ -366,6 +375,9 @@ class MockNotificationRepository implements NotificationRepository {
 }
 
 class MockSupportRepository implements SupportRepository {
+  @override
+  Future<List<LocalizedItem>> ticketTypes() async => Lookups.ticketTypes;
+
   @override
   Future<String> submit(TicketRequest t) async {
     await _db.latency(700);

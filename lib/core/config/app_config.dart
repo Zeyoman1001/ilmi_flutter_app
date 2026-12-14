@@ -14,7 +14,7 @@ class AppConfig {
 
   static const appVersion = '1.0.0';
 
-  /// Backend `ClientType` sent on login.
+  /// Backend `ClientType`. The current login routes no longer take it (kept for reference).
   static const clientType = 'Mobile';
 
   static const connectTimeout = Duration(seconds: 15);

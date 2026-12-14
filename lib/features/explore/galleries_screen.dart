@@ -272,7 +272,8 @@ class _TrendingRow extends StatelessWidget {
               const SizedBox(height: 8),
               CategoryLine(text: x.wing.l(lang)),
               const Spacer(),
-              Text(context.tr('content.explore.until', {'date': DateFormat('d MMM yyyy', lang).format(x.availableTo)}),
+              if (x.availableTo != null)
+                Text(context.tr('content.explore.until', {'date': DateFormat('d MMM yyyy', lang).format(x.availableTo!)}),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),

@@ -6,9 +6,10 @@ import '../storage/session_storage.dart';
 import 'api_exception.dart';
 
 /// Thin Dio wrapper. All backend routes live under `/api`; responses are raw
-/// DTOs (no envelope) and errors are ProblemDetails.
+/// DTOs (no envelope, camelCase, enums as strings) and errors are RFC 7807
+/// ProblemDetails carrying a stable `code`.
 class ApiClient {
-  ApiClient(this._session, {void Function()? onUnauthorized})
+  ApiClient(this._session, {void Function()? onUnauthorized, String Function()? language})
       : _dio = Dio(BaseOptions(
           baseUrl: '${AppConfig.apiBaseUrl}/api',
           connectTimeout: AppConfig.connectTimeout,
@@ -20,11 +21,19 @@ class ApiClient {
       onRequest: (options, handler) {
         final token = _session.current?.token;
         if (token != null) options.headers['Authorization'] = 'Bearer $token';
+        // The backend returns both languages and ignores this today; sent for
+        // forward compatibility (server-side localized messages).
+        final lang = language?.call();
+        if (lang != null) options.headers['Accept-Language'] = lang;
         handler.next(options);
       },
       onError: (e, handler) {
+        // Only a rejected/expired session ends the session. Business 401s
+        // such as a wrong current password on password/change
+        // (auth.invalid_credentials) must not sign the user out.
         if (e.response?.statusCode == 401 && _session.current != null) {
-          onUnauthorized?.call();
+          final code = AppException.parseProblem(e.response?.data).code;
+          if (code == null || code == 'auth.unauthenticated') onUnauthorized?.call();
         }
         handler.next(e);
       },

@@ -143,6 +143,8 @@ class _Header extends StatelessWidget {
             Text(name, textAlign: TextAlign.center, style: AppFonts.heading(32, color: Colors.white, height: 1.25)),
             const SizedBox(height: 24),
             Row(children: [
+              // Opening hours come from the CMS; the real backend has no source yet, so hide an empty pill.
+              if (status.isNotEmpty)
               Container(
                 height: 36,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -156,9 +158,10 @@ class _Header extends StatelessWidget {
                   Text(status, style: AppFonts.heading(12, color: Colors.white)),
                 ]),
               ),
-              const Spacer(),
-              Flexible(
+              const SizedBox(width: 12),
+              Expanded(
                 child: Text(date,
+                    textAlign: TextAlign.end,
                     overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.lavender25)),
               ),
             ]),
@@ -488,10 +491,17 @@ class _RecommendedRow extends StatelessWidget {
             ]),
             _CategoryLine(category: e.category.l(lang)),
             const SizedBox(height: 4),
-            Text(DateFormat('EEE, d MMM', lang).format(e.startsAt),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            Text(DateFormat.jm(lang).format(e.startsAt),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            // Trending exhibitions from the backend carry a date range (no time): show "Until <date>" once running.
+            if (e.endsAt != null && e.startsAt.isBefore(DateTime.now()) && e.startsAt.hour == 0 && e.startsAt.minute == 0)
+              Text(context.tr('content.explore.until', {'date': DateFormat('d MMM yyyy', lang).format(e.endsAt!)}),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))
+            else ...[
+              Text(DateFormat('EEE, d MMM', lang).format(e.startsAt),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              if (e.startsAt.hour != 0 || e.startsAt.minute != 0)
+                Text(DateFormat.jm(lang).format(e.startsAt),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            ],
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: Text(e.price.l(lang), style: AppFonts.heading(12, color: AppColors.navy500))),
@@ -652,9 +662,12 @@ class _CategoryLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Container(
-            width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.seablue400, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
+        // Backend events have no category yet: no dot and no label then.
+        if (category.isNotEmpty) ...[
+          Container(
+              width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.seablue400, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+        ],
         Expanded(
           child: Text(category,
               overflow: TextOverflow.ellipsis,

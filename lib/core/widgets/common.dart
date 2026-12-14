@@ -364,7 +364,9 @@ class AsyncView<T> extends StatelessWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => EmptyState(
           icon: Icons.cloud_off_outlined,
-          message: e is AppException && e.messageKey != 'ERR009' ? context.tr(e.messageKey, e.args) : context.tr(errorKey),
+          message: e is AppException && (e.messageKey != 'ERR009' || e.hasBackendMessage)
+              ? e.display(context.tr)
+              : context.tr(errorKey),
           action: onRetry == null ? null : OutlinedButton(onPressed: onRetry, child: Text(context.tr('common.retry'))),
         ),
       );
@@ -389,7 +391,8 @@ void showMessage(BuildContext context, String key, {MessageKind kind = MessageKi
 /// Shows any error thrown by a repository (GSR015: ERR009 for failures).
 void showError(BuildContext context, Object e) {
   if (e is AppException) {
-    showMessage(context, e.messageKey, kind: MessageKind.error, args: e.args);
+    // tr() returns an unknown key verbatim, so the backend's own message passes through.
+    showMessage(context, e.display(context.tr), kind: MessageKind.error);
   } else {
     showMessage(context, 'ERR009', kind: MessageKind.error);
   }

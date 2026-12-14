@@ -170,7 +170,8 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                         initialValue: _t.ticketTypeId,
                         hint: Text(context.tr('contact.typeHint')),
                         items: [
-                          for (final t in Lookups.ticketTypes) DropdownMenuItem(value: t.id, child: Text(t.name(lang)))
+                          for (final t in ref.watch(ticketTypesProvider).valueOrNull ?? Lookups.ticketTypes)
+                            DropdownMenuItem(value: t.id, child: Text(t.name(lang)))
                         ],
                         onChanged: (v) => setState(() => _t.ticketTypeId = v),
                         validator: (v) => v == null ? context.tr('GSR06') : null,

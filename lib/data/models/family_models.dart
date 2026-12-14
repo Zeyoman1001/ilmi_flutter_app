@@ -1,8 +1,9 @@
 /// Family module models (UC013-UC017).
 ///
-/// PROVISIONAL: the backend Family module has entities (guardian links with
-/// LinkStatus Active|Unlinked, LinkMethod Created|QrScan|ManualCode) but no
-/// controller yet, so the JSON shape below is a best guess to be aligned later.
+/// Backend api/family returns DependentDto { userId, firstName, lastName,
+/// lifeStage, accountStatus, linkMethod (Created|QrScan|ManualCode), linkedAt }.
+/// Email, date of birth and QR code are NOT returned (BR04), so they are
+/// empty/null for dependents loaded from the real backend.
 library;
 
 import 'auth_models.dart';
@@ -58,7 +59,11 @@ class Dependent {
         gender: j['gender'] as String?,
         avatarId: (j['avatarId'] as num?)?.toInt(),
         accountStatus: accountStatusFrom(j['accountStatus'] as String?),
-        lifeStage: j['lifeStage'] == 'Teen' ? LifeStage.teen : LifeStage.child,
+        lifeStage: switch (j['lifeStage']) {
+          'Teen' => LifeStage.teen,
+          'Adult' => LifeStage.adult,
+          _ => LifeStage.child,
+        },
         disabilityTypeIds:
             (j['disabilityTypeIds'] as List? ?? []).map((e) => (e as num).toInt()).toList(),
         linkMethod: j['linkMethod'] as String? ?? 'Created',

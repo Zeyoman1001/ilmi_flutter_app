@@ -34,7 +34,7 @@ class _WhatsOnScreenState extends ConsumerState<WhatsOnScreen> {
     final lang = context.lang;
     final value = ref.watch(_monthEventsProvider);
     final all = value.value ?? const <EventItem>[];
-    final types = {for (final e in all) e.category.en: e.category};
+    final types = {for (final e in all) if (!e.category.isEmpty) e.category.en: e.category};
     final eventDays = {for (final e in all) _dateOnly(e.startsAt)};
     final q = _search.trim().toLowerCase();
     final list = all.where((e) {

@@ -82,7 +82,7 @@ class EventCategory extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
+  Widget build(BuildContext context) => text.isEmpty ? const SizedBox.shrink() : Row(children: [
         Container(
             width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.seablue400, shape: BoxShape.circle)),
         const SizedBox(width: 6),

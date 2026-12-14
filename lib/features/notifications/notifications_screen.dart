@@ -35,12 +35,12 @@ class NotificationsScreen extends ConsumerWidget {
     if (!context.mounted) return;
     showSupportSheet<void>(
       context,
-      title: n.title,
+      title: n.titleIn(context.tr),
       body: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(DateFormat.yMMMd(ctx.lang).add_jm().format(n.createdAt),
             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
         const SizedBox(height: 12),
-        Text(n.body, style: const TextStyle(fontSize: 16, color: AppColors.navy700, height: 1.5)),
+        Text(n.bodyIn(ctx.tr), style: const TextStyle(fontSize: 16, color: AppColors.navy700, height: 1.5)),
       ]),
       footer: (ctx) => [
         SupportSheetButton(label: ctx.tr('common.close'), onPressed: () => Navigator.pop(ctx)),
@@ -233,7 +233,7 @@ class _NotificationRow extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      n.title,
+                      n.titleIn(context.tr),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: n.isRead
@@ -250,7 +250,7 @@ class _NotificationRow extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(start: 10),
                       child: Text(
-                        n.body,
+                        n.bodyIn(context.tr),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),

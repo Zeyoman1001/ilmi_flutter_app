@@ -36,8 +36,8 @@ class ApiProfileRepository implements ProfileRepository {
 
   @override
   Future<void> selfUnlink() async {
-    // TODO(backend): Family module has no controller yet (UC015).
-    throw const AppException('err.notImplemented');
+    // TODO(backend): no self-unlink endpoint yet (UC015); api/family only lists and adds dependents.
+    throw const AppException('err.notImplemented', code: 'client.not_available');
   }
 }
 

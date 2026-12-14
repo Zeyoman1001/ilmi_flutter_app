@@ -61,7 +61,7 @@ class DependentProfileScreen extends ConsumerWidget {
             _Card(
               title: context.tr('family.info'),
               child: Column(children: [
-                InfoRow(label: context.tr('field.email'), value: d.email),
+                InfoRow(label: context.tr('field.email'), value: d.email.isEmpty ? '-' : d.email),
                 InfoRow(label: context.tr('field.dob'), value: d.dateOfBirth == null ? '-' : DateFormat.yMMMd(lang).format(d.dateOfBirth!)),
                 InfoRow(
                   label: context.tr('field.gender'),
@@ -77,7 +77,8 @@ class DependentProfileScreen extends ConsumerWidget {
               ]),
             ),
             const SizedBox(height: 16),
-            _Card(
+            // The backend never returns a dependent's QR code (BR04).
+            if (d.qrCode.isNotEmpty) _Card(
               title: context.tr('family.qr'),
               child: Center(
                 child: Column(children: [

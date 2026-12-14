@@ -56,8 +56,14 @@ class _Body extends StatelessWidget {
     final lang = context.lang;
     final df = DateFormat('d MMM', lang);
     final dfYear = DateFormat('d MMM yyyy', lang);
-    final sameYear = x.availableFrom.year == x.availableTo.year;
-    final dates = '${(sameYear ? df : dfYear).format(x.availableFrom)} – ${dfYear.format(x.availableTo)}';
+    final from = x.availableFrom, to = x.availableTo;
+    final dates = from != null && to != null
+        ? '${(from.year == to.year ? df : dfYear).format(from)} – ${dfYear.format(to)}'
+        : from != null
+            ? dfYear.format(from)
+            : to != null
+                ? context.tr('content.explore.until', {'date': dfYear.format(to)})
+                : '-';
     const body = TextStyle(fontSize: 16, height: 1.5, color: AppColors.textSecondary);
 
     return ContentDetailScaffold(

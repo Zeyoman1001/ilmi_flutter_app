@@ -10,6 +10,17 @@ const supportEn = <String, String>{
   'support.notif.emptyTitle': "You're all caught up",
   'support.notif.emptyBody': 'More updates are on the way. We’ll keep you posted.',
   'support.contact.sent': 'Ticket sent',
+  // In-app notification templates (backend NotificationDto.templateCode).
+  'notif.MSG001.title': 'Welcome to ilmi',
+  'notif.MSG001.body': 'Hi {User_Name}, your account ({User_Email}) has been created. Your password has been sent to your email.',
+  'notif.MSG002.title': 'Password changed',
+  'notif.MSG002.body': 'Your password has been changed successfully. If this was not you, please contact support.',
+  'notif.MSG003.title': 'Your ilmi account is ready',
+  'notif.MSG003.body': 'Hi {User_Name}, your parent created your account ({User_Email}). Your password has been sent to your email.',
+  'notif.MSG004.title': 'Account linked',
+  'notif.MSG004.body': 'Your account has been linked to a parent account.',
+  'notif.MSG005.title': 'Dependent unlinked',
+  'notif.MSG005.body': '{Dependent_Name} has unlinked their account from yours.',
 };
 
 const supportAr = <String, String>{
@@ -22,4 +33,14 @@ const supportAr = <String, String>{
   'support.notif.emptyTitle': 'أنت مطّلع على كل شيء',
   'support.notif.emptyBody': 'المزيد من التحديثات في الطريق، وسنبقيك على اطلاع.',
   'support.contact.sent': 'تم إرسال التذكرة',
+  'notif.MSG001.title': 'مرحبًا بك في علمي',
+  'notif.MSG001.body': 'مرحبًا {User_Name}، تم إنشاء حسابك ({User_Email}). تم إرسال كلمة المرور إلى بريدك الإلكتروني.',
+  'notif.MSG002.title': 'تم تغيير كلمة المرور',
+  'notif.MSG002.body': 'تم تغيير كلمة المرور بنجاح. إذا لم تقم بذلك، يرجى التواصل مع الدعم.',
+  'notif.MSG003.title': 'حسابك في علمي جاهز',
+  'notif.MSG003.body': 'مرحبًا {User_Name}، أنشأ ولي أمرك حسابك ({User_Email}). تم إرسال كلمة المرور إلى بريدك الإلكتروني.',
+  'notif.MSG004.title': 'تم ربط الحساب',
+  'notif.MSG004.body': 'تم ربط حسابك بحساب ولي الأمر.',
+  'notif.MSG005.title': 'تم إلغاء ربط تابع',
+  'notif.MSG005.body': 'قام {Dependent_Name} بإلغاء ربط حسابه من حسابك.',
 };
