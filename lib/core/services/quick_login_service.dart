@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -20,7 +21,11 @@ class QuickLoginService {
   final LocalAuthentication _auth;
   final DeviceKeyService keys;
 
+  // local_auth has no web implementation (its calls throw MissingPluginException),
+  // so Quick Login is simply unavailable on web. kIsWeb is a compile-time constant:
+  // these checks are compiled out of Android builds.
   Future<bool> isSupported() async {
+    if (kIsWeb) return false;
     try {
       return await _auth.isDeviceSupported() && await _auth.canCheckBiometrics;
     } on PlatformException {
@@ -29,6 +34,7 @@ class QuickLoginService {
   }
 
   Future<List<BiometricType>> availableTypes() async {
+    if (kIsWeb) return const [];
     try {
       return await _auth.getAvailableBiometrics();
     } on PlatformException {
