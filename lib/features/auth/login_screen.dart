@@ -300,7 +300,10 @@ class _EntryField extends StatelessWidget {
               return key == null ? null : l.t(key);
             },
       decoration: InputDecoration(
-        labelText: label,
+        // Both login fields are mandatory: mark them (*) like the other auth forms (GSR06).
+        label: Text.rich(TextSpan(text: label, children: const [
+          TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07))),
+        ])),
         labelStyle: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
         counterText: '',
         errorMaxLines: 3,
