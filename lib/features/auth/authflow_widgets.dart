@@ -17,7 +17,6 @@ const _fieldBorder = Color(0xFFBAC6CF); // border/bordersecondarydefault
 const _textSecondary = Color(0xFF42596B); // colors/text/textsecondary
 const _actionSecondary = Color(0x14022B4B); // surface/actionsecondarydefault
 const _progressOff = Color(0x14022B4B); // alphablack/10
-const _required = Color(0xFFE81C07); // red (error)/400
 
 /// Top bar: round back / close buttons, centred uppercase title and an
 /// optional segmented progress bar (lavender).
@@ -56,7 +55,7 @@ class AuthFlowHeader extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
                 SizedBox(
-                  width: 40,
+                  width: tapSize(context),
                   child: showBack
                       ? _RoundButton(
                           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -78,7 +77,7 @@ class AuthFlowHeader extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 40,
+                  width: tapSize(context),
                   child: onClose == null
                       ? null
                       : _RoundButton(
@@ -98,7 +97,7 @@ class AuthFlowHeader extends StatelessWidget implements PreferredSizeWidget {
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
+                      duration: motion(context, const Duration(milliseconds: 250)),
                       height: 6,
                       decoration: BoxDecoration(
                         color: i < step! ? AppColors.lavender400 : _progressOff,
@@ -130,7 +129,7 @@ class _RoundButton extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            child: SizedBox.square(dimension: 40, child: Center(child: child)),
+            child: SizedBox.square(dimension: tapSize(context), child: Center(child: child)),
           ),
         ),
       );
@@ -191,7 +190,7 @@ InputDecoration authDecoration(
     label: label == null
         ? null
         : Text.rich(TextSpan(text: label, children: [
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: _required)),
+            if (required) TextSpan(text: ' *', style: TextStyle(color: AppColors.requiredMark)),
           ])),
     floatingLabelBehavior: alwaysFloat ? FloatingLabelBehavior.always : FloatingLabelBehavior.auto,
     labelStyle: const TextStyle(fontSize: 16, color: _textSecondary),
@@ -294,6 +293,7 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
         helper: widget.helper,
         validator: widget.validator,
         suffix: IconButton(
+          tooltip: context.tr(_hidden ? 'password.show' : 'password.hide'),
           icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 22, color: AppColors.iconSecondary),
           onPressed: () => setState(() => _hidden = !_hidden),
         ),
@@ -548,7 +548,7 @@ class AuthRadioDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: motion(context, const Duration(milliseconds: 150)),
         width: 20,
         height: 20,
         decoration: BoxDecoration(
@@ -606,7 +606,7 @@ class AuthCheckRow extends StatelessWidget {
                         text: title,
                         style: const TextStyle(fontSize: 14, height: 20 / 14, color: _textSecondary),
                         children: [
-                          if (required) const TextSpan(text: ' *', style: TextStyle(color: _required)),
+                          if (required) TextSpan(text: ' *', style: TextStyle(color: AppColors.requiredMark)),
                         ],
                       )),
                   if (subtitle != null)

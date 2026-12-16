@@ -213,7 +213,7 @@ class _HeaderButton extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 40, height: 40, child: Center(child: SvgIcon(icon))),
+              child: SizedBox(width: tapSize(context), height: tapSize(context), child: Center(child: SvgIcon(icon))),
             ),
           ),
         ),
@@ -650,7 +650,7 @@ class _FavButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           // BR09: favourites are out of Phase 1 scope.
           onTap: () => showMessage(context, 'common.comingSoon', kind: MessageKind.info),
-          child: SizedBox(width: 40, height: 40, child: Center(child: SvgIcon('ic_favorite', color: iconColor))),
+          child: SizedBox(width: tapSize(context), height: tapSize(context), child: Center(child: SvgIcon('ic_favorite', color: iconColor))),
         ),
       );
 }
@@ -705,7 +705,7 @@ class _Dots extends StatelessWidget {
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       for (var i = 0; i < count; i++)
         AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: motion(context, const Duration(milliseconds: 200)),
           margin: const EdgeInsets.symmetric(horizontal: 3),
           width: i == index ? 16 : 6,
           height: 6,

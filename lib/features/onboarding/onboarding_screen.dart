@@ -54,7 +54,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  void _next() => _page.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  // Reduced motion: jump straight to the next page.
+  void _next() => MediaQuery.disableAnimationsOf(context)
+      ? _page.jumpToPage(_index + 1)
+      : _page.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +87,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           onTap: () => context.push(Routes.settings),
                           radius: 24,
                           child: Container(
-                            width: 40,
-                            height: 40,
+                            width: tapSize(context),
+                            height: tapSize(context),
                             decoration: const BoxDecoration(color: _amber, shape: BoxShape.circle),
                             child: const Icon(Icons.accessibility_new, size: 24, color: AppColors.navy700),
                           ),
@@ -123,7 +126,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             _Dots(count: _pages.length, index: _index, inactive: _dotInactive),
             const SizedBox(height: 20),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: motion(context, const Duration(milliseconds: 200)),
               child: _PageText(
                 key: ValueKey(_index),
                 title: context.tr(_pages[_index].$2),
@@ -196,7 +199,7 @@ class _Dots extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: motion(context, const Duration(milliseconds: 200)),
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: i == index ? 22 : 6,
               height: 6,
@@ -255,7 +258,7 @@ class _LanguageToggle extends StatelessWidget {
                 child: GestureDetector(
                   onTap: () => onChanged(code),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
+                    duration: motion(context, const Duration(milliseconds: 150)),
                     width: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(

@@ -21,9 +21,32 @@ class AccessibilitySettingsScreen extends ConsumerWidget {
         [AccessibilityMode.cognitive, AccessibilityMode.dyslexia, AccessibilityMode.adhd, AccessibilityMode.epilepsy]),
   ];
 
-  void _set(BuildContext context, WidgetRef ref, AccessibilityMode mode) {
-    ref.read(settingsControllerProvider.notifier).setAccessibility(mode);
+  Future<void> _set(BuildContext context, WidgetRef ref, AccessibilityMode mode) async {
+    await ref.read(settingsControllerProvider.notifier).setAccessibility(mode);
+    if (!context.mounted) return;
     showMessage(context, 'INF008');
+    // Colours and fonts are fixed when a screen is built, so screens that are
+    // already open keep the old look until the app restarts.
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(14)),
+          child: const Icon(Icons.restart_alt_rounded, color: AppColors.primary),
+        ),
+        title: Text(ctx.tr('a11y.restart.title'),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Text(ctx.tr('a11y.restart.body'),
+            textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('a11y.restart.ok'))),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -89,6 +112,8 @@ class _ModeOption extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Semantics(
+          // Own node, so a group with one option does not merge its heading into it.
+          container: true,
           inMutuallyExclusiveGroup: true,
           checked: selected,
           child: Material(

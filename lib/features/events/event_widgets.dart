@@ -120,8 +120,8 @@ class FavCircle extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: () => comingSoon(context),
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: tapSize(context),
+            height: tapSize(context),
             child: Center(child: SvgIcon('ic_favorite', color: onDark ? Colors.white : AppColors.navy500)),
           ),
         ),

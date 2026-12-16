@@ -196,7 +196,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             if (p.canSelfUnlink)
               AcctOutlinedRow(
-                leading: const Icon(Icons.link_off, size: 22, color: AppColors.danger),
+                leading: Icon(Icons.link_off, size: 22, color: AppColors.danger),
                 label: context.tr('profile.unlink'),
                 trailing: const SizedBox.shrink(),
                 onTap: _selfUnlink,

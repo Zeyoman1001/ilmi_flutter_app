@@ -6,8 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../providers.dart';
 
 /// UC001 accessibility modes. SRS: "User can only check one".
-/// BR01: the real effect will come from a third-party tool chosen at design
-/// stage; here a few modes are mapped to Flutter theme/media tweaks.
+/// BR01 names a third-party tool to be agreed at design stage; until then the
+/// app implements each mode itself. The getters below are the single source of
+/// what a mode does; app.dart, AppTheme, AppColors, showMessage and the
+/// read-aloud button read them. Keep the a11y.*.desc strings in step.
 enum AccessibilityMode { none, epilepsy, visual, cognitive, motor, colorblind, dyslexia, adhd, blindness, tts }
 
 extension AccessibilityModeX on AccessibilityMode {
@@ -24,14 +26,41 @@ extension AccessibilityModeX on AccessibilityMode {
         AccessibilityMode.tts => 'a11y.tts',
       };
 
+  /// No animations or screen transitions (epilepsy, ADHD, cognitive).
   bool get reducesMotion =>
       this == AccessibilityMode.epilepsy || this == AccessibilityMode.adhd || this == AccessibilityMode.cognitive;
+
+  /// Multiplies the system text size.
   double get textScale => switch (this) {
-        AccessibilityMode.visual => 1.25,
-        AccessibilityMode.dyslexia || AccessibilityMode.motor => 1.1,
+        AccessibilityMode.visual => 1.3,
+        AccessibilityMode.dyslexia || AccessibilityMode.motor || AccessibilityMode.cognitive => 1.1,
         _ => 1.0,
       };
-  bool get highContrast => this == AccessibilityMode.visual || this == AccessibilityMode.colorblind;
+
+  /// Darker colours, darker field borders and hints (visually impaired).
+  bool get highContrast => this == AccessibilityMode.visual;
+
+  /// Thick outlines on the focused control (visually or motor impaired: keyboard, switch access).
+  bool get focusOutlines => this == AccessibilityMode.visual || this == AccessibilityMode.motor;
+
+  /// Blue/orange instead of green/red, and an icon on every status message (colourblind).
+  bool get colorSafe => this == AccessibilityMode.colorblind;
+
+  /// Bigger buttons and touch areas, no swipe-only actions (motor impaired).
+  bool get largeTargets => this == AccessibilityMode.motor;
+
+  /// Bigger main (filled) buttons (cognitive).
+  bool get emphasisedActions => this == AccessibilityMode.cognitive;
+
+  /// Atkinson Hyperlegible with wider letter, word and line spacing (dyslexia).
+  bool get readableFont => this == AccessibilityMode.dyslexia;
+
+  /// Status messages stay until closed (cognitive, ADHD, blindness: time to read or hear them).
+  bool get persistentMessages =>
+      this == AccessibilityMode.cognitive || this == AccessibilityMode.adhd || this == AccessibilityMode.blindness;
+
+  /// Read-aloud button on every screen, messages spoken (text to voice).
+  bool get readAloud => this == AccessibilityMode.tts;
 }
 
 class AppSettings {

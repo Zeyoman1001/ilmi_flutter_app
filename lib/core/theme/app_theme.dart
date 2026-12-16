@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../state/settings_controller.dart';
 import 'app_colors.dart';
 
 /// App-wide look from the Figma design: navy text, seablue CTAs with
@@ -9,14 +10,29 @@ class AppTheme {
 
   static const _radius = AppRadius.s;
 
-  static const _buttonText = TextStyle(
-    fontFamily: AppFonts.family,
-    fontSize: 13,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0.4,
-  );
+  static TextStyle _buttonText({double size = 13}) => TextStyle(
+        fontFamily: AppFonts.current,
+        fontFamilyFallback: AppFonts.fallback,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        letterSpacing: AppFonts.readable && !AppFonts.arabic ? 0.8 : 0.4,
+      );
 
-  static ThemeData light({bool highContrast = false, double textScale = 1}) {
+  /// [a11y] is the active UC001 mode; see AccessibilityModeX for what each flag means.
+  /// AppFonts.readable and AppColors.colorSafe must already be set for it.
+  static ThemeData light({AccessibilityMode a11y = AccessibilityMode.none}) {
+    final highContrast = a11y.highContrast;
+    final focus = a11y.focusOutlines;
+    final large = a11y.largeTargets;
+    // Bigger main buttons for motor (touch area) and cognitive (find the main action).
+    final buttonHeight = large || a11y.emphasisedActions ? 60.0 : 52.0;
+    final buttonText = _buttonText(size: a11y.emphasisedActions ? 15 : 13);
+    final fieldBorder = highContrast ? AppColors.navy400 : AppColors.border;
+    // Focused control: thick navy outline in visual/motor modes.
+    final focusSide = BorderSide(color: AppColors.navy700, width: focus ? 3 : 0);
+    WidgetStateProperty<BorderSide?> focusBorder(BorderSide? normal) => WidgetStateProperty.resolveWith(
+        (s) => focus && s.contains(WidgetState.focused) ? focusSide : normal);
+
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.navy500,
       primary: highContrast ? AppColors.navy700 : AppColors.navy500,
@@ -36,8 +52,19 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.surface,
-      fontFamily: AppFonts.family,
-      textTheme: const TextTheme(
+      fontFamily: AppFonts.current,
+      fontFamilyFallback: AppFonts.fallback,
+      visualDensity: large ? const VisualDensity(horizontal: 2, vertical: 2) : null,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      focusColor: focus ? AppColors.seablue200 : null,
+      // Epilepsy / ADHD / cognitive: screens change without sliding or fading.
+      pageTransitionsTheme: a11y.reducesMotion
+          ? const PageTransitionsTheme(builders: {
+              TargetPlatform.android: _NoTransitionsBuilder(),
+              TargetPlatform.iOS: _NoTransitionsBuilder(),
+            })
+          : null,
+      textTheme: _spaced(const TextTheme(
         headlineLarge: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         headlineMedium: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         headlineSmall: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary),
@@ -46,31 +73,26 @@ class AppTheme {
         bodyLarge: TextStyle(color: AppColors.textPrimary),
         bodyMedium: TextStyle(color: AppColors.textPrimary),
         bodySmall: TextStyle(color: AppColors.textSecondary),
-      ),
-      appBarTheme: const AppBarTheme(
+      )),
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: false,
-        titleTextStyle: TextStyle(
-          fontFamily: AppFonts.family,
-          color: AppColors.textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-        ),
+        titleTextStyle: AppFonts.heading(20),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: const TextStyle(color: AppColors.textSecondary),
-        border: border(AppColors.border),
-        enabledBorder: border(AppColors.border),
-        focusedBorder: border(AppColors.navy500, 1.5),
+        hintStyle: TextStyle(color: highContrast ? AppColors.textPrimary : AppColors.textSecondary),
+        border: border(fieldBorder),
+        enabledBorder: border(fieldBorder),
+        focusedBorder: border(AppColors.navy500, focus ? 3 : 1.5),
         // GSR07: missing mandatory fields get a red frame.
         errorBorder: border(AppColors.danger),
-        focusedErrorBorder: border(AppColors.danger, 1.5),
+        focusedErrorBorder: border(AppColors.danger, focus ? 3 : 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -78,25 +100,28 @@ class AppTheme {
           foregroundColor: highContrast ? Colors.white : AppColors.navy700,
           disabledBackgroundColor: AppColors.navyTint,
           disabledForegroundColor: AppColors.iconSecondary,
-          minimumSize: const Size.fromHeight(52),
-          textStyle: _buttonText,
+          minimumSize: Size.fromHeight(buttonHeight),
+          textStyle: buttonText,
           shape: shape,
-        ),
+        ).copyWith(side: focusBorder(null)),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.navy500,
-          minimumSize: const Size.fromHeight(52),
-          side: const BorderSide(color: AppColors.navy100),
-          textStyle: _buttonText,
+          minimumSize: Size.fromHeight(buttonHeight),
+          textStyle: buttonText,
           shape: shape,
-        ),
+        ).copyWith(side: focusBorder(BorderSide(color: highContrast ? AppColors.navy500 : AppColors.navy100))),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.navy500,
-          textStyle: const TextStyle(fontFamily: AppFonts.family, fontWeight: FontWeight.w800),
-        ),
+          minimumSize: large ? const Size(64, 56) : null,
+          textStyle: TextStyle(fontFamily: AppFonts.current, fontFamilyFallback: AppFonts.fallback, fontWeight: FontWeight.w800),
+        ).copyWith(side: focusBorder(null)),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: large ? const Size(56, 56) : null).copyWith(side: focusBorder(null)),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
@@ -140,6 +165,33 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      extensions: [A11yTheme(largeTargets: large)],
     );
   }
+
+  /// Dyslexia friendly mode: wider letter, word and line spacing on every text style.
+  static TextTheme _spaced(TextTheme t) {
+    if (!AppFonts.readable) return t;
+    TextStyle? sp(TextStyle? s) => s?.copyWith(
+        letterSpacing: AppFonts.letterSpacing, wordSpacing: AppFonts.wordSpacing, height: AppFonts.lineHeight);
+    return t.copyWith(
+      headlineLarge: sp(t.headlineLarge), headlineMedium: sp(t.headlineMedium), headlineSmall: sp(t.headlineSmall),
+      titleLarge: sp(t.titleLarge), titleMedium: sp(t.titleMedium) ?? sp(const TextStyle()),
+      titleSmall: sp(t.titleSmall) ?? sp(const TextStyle()),
+      bodyLarge: sp(t.bodyLarge), bodyMedium: sp(t.bodyMedium), bodySmall: sp(t.bodySmall),
+      labelLarge: sp(t.labelLarge) ?? sp(const TextStyle()),
+      labelMedium: sp(t.labelMedium) ?? sp(const TextStyle()),
+      labelSmall: sp(t.labelSmall) ?? sp(const TextStyle()),
+    );
+  }
+}
+
+/// Reduced motion: the new screen appears at once, with no slide or fade.
+class _NoTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation, Widget child) =>
+      child;
 }

@@ -182,8 +182,8 @@ class _AddChildSheet extends StatelessWidget {
                 customBorder: const CircleBorder(),
                 onTap: () => Navigator.pop(context),
                 child: SizedBox(
-                  width: 40,
-                  height: 40,
+                  width: tapSize(context),
+                  height: tapSize(context),
                   child: Center(child: SvgPicture.asset('$figmaAsset/family_close.svg', width: 20, height: 20)),
                 ),
               ),

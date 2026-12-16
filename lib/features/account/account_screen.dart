@@ -174,8 +174,8 @@ class _ProfileHeader extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: onEdit,
                       child: SizedBox(
-                        width: 40,
-                        height: 40,
+                        width: tapSize(context),
+                        height: tapSize(context),
                         child: onEdit == null
                             ? const Padding(
                                 padding: EdgeInsets.all(11),

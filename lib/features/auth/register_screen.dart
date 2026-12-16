@@ -273,7 +273,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             Text.rich(TextSpan(
               text: context.tr('register.a11y.type'),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navy500),
-              children: const [TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07)))],
+              children: [TextSpan(text: ' *', style: TextStyle(color: AppColors.requiredMark))],
             )),
             const SizedBox(height: 8),
             AsyncView<List<DisabilityType>>(
@@ -345,7 +345,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
       ),
       if (parts.length > 1) TextSpan(text: parts[1]),
-      const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07))),
+      TextSpan(text: ' *', style: TextStyle(color: AppColors.requiredMark)),
     ]));
   }
 

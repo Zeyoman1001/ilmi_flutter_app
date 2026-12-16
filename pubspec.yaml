@@ -33,6 +33,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   material_ui: ^1.12.0
   flutter_svg: ^2.5.1
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
@@ -56,3 +57,10 @@ flutter:
           weight: 700
         - asset: assets/fonts/Tajawal-ExtraBold.ttf
           weight: 800
+    # Dyslexia friendly mode (UC001). SIL Open Font License, see
+    # assets/fonts/AtkinsonHyperlegible-OFL.txt. Latin only: Arabic falls back to Tajawal.
+    - family: AtkinsonHyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700

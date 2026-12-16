@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/app_localizations.dart';
 import 'core/router/app_router.dart';
+import 'core/services/read_aloud_service.dart';
 import 'core/state/settings_controller.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/read_aloud_button.dart';
 
 class IlmiApp extends ConsumerWidget {
   const IlmiApp({super.key});
@@ -17,6 +20,11 @@ class IlmiApp extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final router = ref.watch(routerProvider);
     final a11y = settings.accessibility;
+    // UC001 modes that are read outside the theme (status colours, fonts, read aloud).
+    AppColors.colorSafe = a11y.colorSafe;
+    AppFonts.readable = a11y.readableFont;
+    AppFonts.arabic = settings.languageCode == 'ar';
+    a11y.readAloud ? ReadAloudService.instance.enable() : ReadAloudService.instance.disable();
 
     return MaterialApp.router(
       title: 'ilmi',
@@ -31,7 +39,7 @@ class IlmiApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: AppTheme.light(highContrast: a11y.highContrast),
+      theme: AppTheme.light(a11y: a11y),
       // UC001 BR01: accessibility modes applied app-wide.
       builder: (context, child) {
         final mq = MediaQuery.of(context);
@@ -41,7 +49,17 @@ class IlmiApp extends ConsumerWidget {
             disableAnimations: mq.disableAnimations || a11y.reducesMotion,
             highContrast: mq.highContrast || a11y.highContrast,
           ),
-          child: child!,
+          child: a11y.readAloud
+              ? Stack(children: [
+                  child!,
+                  // Bottom start, above the tab bar and clear of the QR button (bottom end).
+                  PositionedDirectional(
+                    start: 16,
+                    bottom: 120 + mq.padding.bottom,
+                    child: ReadAloudButton(languageCode: settings.languageCode),
+                  ),
+                ])
+              : child!,
         );
       },
     );

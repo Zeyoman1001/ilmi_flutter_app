@@ -153,7 +153,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onSubmitted: (_) => _submit(),
                     validator: Validators.required,
                     suffix: IconButton(
-                      tooltip: context.tr('login.password'),
+                      tooltip: context.tr(_hidePassword ? 'password.show' : 'password.hide'),
                       icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                           size: 22, color: AppColors.iconSecondary),
                       onPressed: () => setState(() => _hidePassword = !_hidePassword),
@@ -301,8 +301,8 @@ class _EntryField extends StatelessWidget {
             },
       decoration: InputDecoration(
         // Both login fields are mandatory: mark them (*) like the other auth forms (GSR06).
-        label: Text.rich(TextSpan(text: label, children: const [
-          TextSpan(text: ' *', style: TextStyle(color: Color(0xFFE81C07))),
+        label: Text.rich(TextSpan(text: label, children: [
+          TextSpan(text: ' *', style: TextStyle(color: AppColors.requiredMark)),
         ])),
         labelStyle: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
         counterText: '',
@@ -329,7 +329,7 @@ class _RoundIconButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 22, color: AppColors.navy500)),
+            child: SizedBox(width: tapSize(context), height: tapSize(context), child: Icon(icon, size: 22, color: AppColors.navy500)),
           ),
         ),
       );

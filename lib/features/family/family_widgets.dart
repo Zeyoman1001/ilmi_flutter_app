@@ -43,8 +43,8 @@ class FamilyBackButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed ?? () => Navigator.maybePop(context),
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: tapSize(context),
+            height: tapSize(context),
             child: Center(
               child: Transform.flip(
                 flipX: _isRtl(context),

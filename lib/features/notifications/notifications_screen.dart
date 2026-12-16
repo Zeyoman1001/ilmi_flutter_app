@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/providers.dart';
+import '../../core/state/settings_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/notification_models.dart';
@@ -90,6 +91,8 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Motor impaired mode (UC001): no swipe-only action; delete is in the row menu.
+    final noSwipe = ref.watch(settingsControllerProvider).accessibility.largeTargets;
     final repo = ref.read(notificationRepositoryProvider);
     final value = ref.watch(notificationsProvider);
     final hasRead = value.valueOrNull?.any((n) => n.isRead) ?? false;
@@ -132,7 +135,7 @@ class NotificationsScreen extends ConsumerWidget {
                                   padding: const EdgeInsets.only(bottom: 16),
                                   child: Dismissible(
                                     key: ValueKey(n.id),
-                                    direction: DismissDirection.endToStart,
+                                    direction: noSwipe ? DismissDirection.none : DismissDirection.endToStart,
                                     background: Container(
                                       decoration: BoxDecoration(
                                         color: AppColors.danger,

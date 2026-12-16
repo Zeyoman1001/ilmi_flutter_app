@@ -46,15 +46,43 @@ class AppColors {
   static const textSecondary = Color(0xFF4B5362);
   static const textHint = iconSecondary;
 
-  static const success = Color(0xFF16A34A);
-  static const successLight = Color(0xFFE7F7EE);
-  static const warning = Color(0xFFD97706);
-  static const warningLight = Color(0xFFFFF4E0);
-  static const danger = Color(0xFFDC2626);
-  static const dangerLight = Color(0xFFFDECEC);
+  // Status colours. Colourblind mode (UC001) swaps the red/green pair, which
+  // most colour-vision deficiencies confuse, for the Okabe-Ito blue/vermillion
+  // pair. app.dart sets [colorSafe] from the settings before every build;
+  // screens built after a mode change pick up the new values.
+  static bool colorSafe = false;
+
+  static Color get success => colorSafe ? const Color(0xFF0072B2) : const Color(0xFF16A34A);
+  static Color get successLight => colorSafe ? const Color(0xFFE1F0FA) : const Color(0xFFE7F7EE);
+  static Color get warning => colorSafe ? const Color(0xFFB07800) : const Color(0xFFD97706);
+  static Color get warningLight => colorSafe ? const Color(0xFFFFF3D6) : const Color(0xFFFFF4E0);
+  static Color get danger => colorSafe ? const Color(0xFFD55E00) : const Color(0xFFDC2626);
+  static Color get dangerLight => colorSafe ? const Color(0xFFFBEADF) : const Color(0xFFFDECEC);
+
+  /// The (*) after a mandatory field label (red, or vermillion in colourblind mode).
+  static Color get requiredMark => colorSafe ? const Color(0xFFD55E00) : const Color(0xFFE81C07);
 
   static const dark = navy700; // "Quick Login with passcode" button
 }
+
+/// UC001 accessibility flags that widgets need while building. AppTheme adds
+/// it to the theme, so widgets that read it rebuild when the mode changes.
+class A11yTheme extends ThemeExtension<A11yTheme> {
+  const A11yTheme({this.largeTargets = false});
+
+  /// Motor impaired mode: custom round buttons grow to 56 dp.
+  final bool largeTargets;
+
+  @override
+  A11yTheme copyWith({bool? largeTargets}) => A11yTheme(largeTargets: largeTargets ?? this.largeTargets);
+
+  @override
+  A11yTheme lerp(A11yTheme? other, double t) => t < 0.5 ? this : (other ?? this);
+}
+
+/// Size of a custom round icon button: [base] normally, 56 dp in motor impaired mode.
+double tapSize(BuildContext context, [double base = 40]) =>
+    Theme.of(context).extension<A11yTheme>()?.largeTargets ?? false ? 56 : base;
 
 /// Figma radius tokens.
 class AppRadius {
@@ -71,7 +99,34 @@ class AppFonts {
   AppFonts._();
   static const family = 'Tajawal';
 
+  /// Dyslexia friendly mode (UC001): Atkinson Hyperlegible for Latin text,
+  /// Tajawal for Arabic (the readable font has no Arabic glyphs).
+  static const readableFamily = 'AtkinsonHyperlegible';
+  static const fallback = [family];
+
+  /// Set by app.dart from the settings, like [AppColors.colorSafe].
+  static bool readable = false;
+
+  /// App language is Arabic. Letter spacing breaks the joined Arabic script,
+  /// so dyslexia mode then widens only word and line spacing.
+  static bool arabic = false;
+
+  static String get current => readable ? readableFamily : family;
+
+  /// Extra spacing in dyslexia mode (letters, words, lines).
+  static double? get letterSpacing => readable && !arabic ? 0.6 : null;
+  static double? get wordSpacing => readable ? 2.5 : null;
+  static double? get lineHeight => readable ? 1.5 : null;
+
   /// Headings: "Loew Next Arabic ExtraBold".
-  static TextStyle heading(double size, {Color color = AppColors.textPrimary, double? height}) =>
-      TextStyle(fontFamily: family, fontSize: size, fontWeight: FontWeight.w800, color: color, height: height);
+  static TextStyle heading(double size, {Color color = AppColors.textPrimary, double? height}) => TextStyle(
+        fontFamily: current,
+        fontFamilyFallback: fallback,
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        color: color,
+        height: height ?? lineHeight,
+        letterSpacing: letterSpacing,
+        wordSpacing: wordSpacing,
+      );
 }

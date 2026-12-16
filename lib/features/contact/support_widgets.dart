@@ -72,7 +72,7 @@ class SupportRoundButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: SizedBox(width: 40, height: 40, child: Center(child: child)),
+            child: SizedBox(width: tapSize(context), height: tapSize(context), child: Center(child: child)),
           ),
         ),
       );

@@ -98,8 +98,8 @@ class RoundIconButton extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: SizedBox(
-                width: 40,
-                height: 40,
+                width: tapSize(context),
+                height: tapSize(context),
                 child: Center(child: child ?? Icon(icon, size: 20, color: foreground)),
               ),
             ),
@@ -335,14 +335,14 @@ class _ContentExpandableState extends State<ContentExpandable> {
               Expanded(child: Text(widget.title, style: AppFonts.heading(20, color: AppColors.navy500))),
               AnimatedRotation(
                 turns: _open ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
+                duration: motion(context, const Duration(milliseconds: 200)),
                 child: const Icon(Icons.keyboard_arrow_down, color: AppColors.navy500),
               ),
             ]),
           ),
         ),
         AnimatedCrossFade(
-          duration: const Duration(milliseconds: 200),
+          duration: motion(context, const Duration(milliseconds: 200)),
           crossFadeState: _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
           firstChild: const SizedBox(width: double.infinity),
           secondChild: Padding(padding: const EdgeInsets.only(bottom: 16), child: widget.child),

@@ -6,6 +6,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../config/app_config.dart';
 import '../l10n/app_localizations.dart';
 import '../network/api_exception.dart';
+import '../services/read_aloud_service.dart';
+import '../state/settings_controller.dart';
 import '../theme/app_colors.dart';
 import '../utils/lookups.dart';
 
@@ -378,15 +380,44 @@ class AsyncView<T> extends StatelessWidget {
 enum MessageKind { success, error, info }
 
 void showMessage(BuildContext context, String key, {MessageKind kind = MessageKind.success, Map<String, String>? args}) {
+  final settings = ProviderScope.containerOf(context, listen: false).read(settingsControllerProvider);
+  final a11y = settings.accessibility;
+  // A message right after a mode change comes before app.dart rebuilds; use the new palette already.
+  AppColors.colorSafe = a11y.colorSafe;
   final color = switch (kind) {
     MessageKind.success => AppColors.success,
     MessageKind.error => AppColors.danger,
     MessageKind.info => AppColors.dark,
   };
+  final text = context.tr(key, args);
+  // Colourblind mode: the icon tells success from error without relying on colour.
+  final icon = switch (kind) {
+    MessageKind.success => Icons.check_circle_outline,
+    MessageKind.error => Icons.error_outline,
+    MessageKind.info => Icons.info_outline,
+  };
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(backgroundColor: color, content: Text(context.tr(key, args))));
+    ..showSnackBar(SnackBar(
+      backgroundColor: color,
+      // Cognitive / ADHD / blindness: the message stays until the user closes it.
+      duration: a11y.persistentMessages ? const Duration(days: 1) : const Duration(seconds: 4),
+      showCloseIcon: a11y.persistentMessages,
+      content: a11y.colorSafe
+          ? Row(children: [
+              Icon(icon, color: Colors.white, size: 22),
+              const SizedBox(width: 12),
+              Expanded(child: Text(text)),
+            ])
+          : Text(text),
+    ));
+  // Text to voice mode: messages are spoken as well.
+  if (a11y.readAloud) ReadAloudService.instance.speak([text], settings.languageCode);
 }
+
+/// Reduced motion (UC001 epilepsy / ADHD / cognitive modes, or the system
+/// "remove animations" setting): animations finish at once.
+Duration motion(BuildContext context, Duration d) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : d;
 
 /// Shows any error thrown by a repository (GSR015: ERR009 for failures).
 void showError(BuildContext context, Object e) {

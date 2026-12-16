@@ -146,6 +146,7 @@ class _PasswordFieldState extends State<PasswordField> {
         validator: widget.validator,
         prefixIcon: Icons.lock_outline,
         suffix: IconButton(
+          tooltip: context.tr(_hidden ? 'password.show' : 'password.hide'),
           icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
           onPressed: () => setState(() => _hidden = !_hidden),
         ),
